@@ -479,7 +479,7 @@ ip link show
 6. **Test connectivity after changes**:
 
    ```bash
-   ansible -i inventory/hosts.yml matrix_cluster -m ping
+   uv run ansible -i inventory/hosts.yml matrix_cluster -m ping
    ```
 
 ## See Also

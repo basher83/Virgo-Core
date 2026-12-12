@@ -7,11 +7,11 @@
 #
 # Usage:
 #   # Standard deployment
-#   cd ansible && uv run ansible-playbook -i inventory/hosts.yml playbooks/configure-network.yml
+#   cd ansible && uv run ansible-playbook -i inventory/hosts.yml playbooks/configure-network.yml -e target_cluster=proxmox_clusters
 #
 #   # Dry run (check mode)
 #   cd ansible && uv run ansible-playbook playbooks/configure-network.yml \
-#     -e "proxmox_network_dry_run=true" --check --diff
+#     -e target_cluster=proxmox_clusters -e "proxmox_network_dry_run=true" --check --diff
 #
 #   # Single host
 #   cd ansible && uv run ansible-playbook playbooks/configure-network.yml --limit foxtrot
