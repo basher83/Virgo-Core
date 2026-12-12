@@ -1,0 +1,54 @@
+# Playbook: Smoke-test Proxmox API credentials stored in Infisical
+# Purpose: Read-only check that a cluster's PROXMOX_USERNAME/PROXMOX_PASSWORD
+#          (from its group_vars infisical_path) can get an API ticket from every node.
+#          Changes nothing on the hosts; the API call runs from the controller.
+# Usage (one cluster per run; the Infisical lookup task is run_once):
+#   cd ansible && uv run ansible-playbook playbooks/smoke-pve-auth.yml --limit matrix_cluster
+#   cd ansible && uv run ansible-playbook playbooks/smoke-pve-auth.yml --limit quantum_cluster
+#   cd ansible && uv run ansible-playbook playbooks/smoke-pve-auth.yml --limit nexus_cluster
+- name: Smoke-test Proxmox credentials from Infisical
+  hosts: proxmox_clusters
+  gather_facts: false
+  become: false
+  vars:
+    # group_vars/all.yml enables become; the API call runs on the controller without it
+    ansible_become: false
+    infisical_env: prod
+  pre_tasks:
+    - name: Require hosts from a single Infisical path
+      ansible.builtin.assert:
+        that:
+          - ansible_play_hosts_all | map('extract', hostvars, 'infisical_path') | unique | length == 1
+        fail_msg: "Limit the run to one cluster (--limit <cluster>_cluster); the secret lookup runs once per play."
+        quiet: true
+      run_once: true
+  tasks:
+    - name: Read PROXMOX_USERNAME from Infisical
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/../tasks/infisical-secret-lookup.yml"
+      vars:
+        secret_name: PROXMOX_USERNAME
+        secret_var_name: _smoke_pve_user
+    - name: Read PROXMOX_PASSWORD from Infisical
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/../tasks/infisical-secret-lookup.yml"
+      vars:
+        secret_name: PROXMOX_PASSWORD
+        secret_var_name: _smoke_pve_pass
+    - name: Request an API ticket from each node
+      ansible.builtin.uri:
+        url: "https://{{ lookup('ansible.builtin.pipe', 'ssh -G ' ~ inventory_hostname) | regex_search('(?m)^hostname (\\S+)', '\\1') | first }}:8006/api2/json/access/ticket"
+        method: POST
+        body_format: form-urlencoded
+        body:
+          username: "{{ _smoke_pve_user }}"
+          password: "{{ _smoke_pve_pass }}"
+        validate_certs: false
+        status_code: [200, 401]
+      register: _smoke_ticket
+      delegate_to: localhost
+      no_log: true
+    - name: Fail on rejected credentials
+      ansible.builtin.assert:
+        that:
+          - _smoke_ticket.status == 200
+        fail_msg: "{{ inventory_hostname }}: Proxmox rejected the credentials from {{ infisical_path }} (HTTP {{ _smoke_ticket.status }})"
+        success_msg: "{{ inventory_hostname }}: credentials from {{ infisical_path }} accepted"

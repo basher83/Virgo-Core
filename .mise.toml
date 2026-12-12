@@ -76,6 +76,11 @@ description = "Test Ansible connectivity to all hosts"
 dir = "ansible"
 run = "uv run ansible all -m ansible.builtin.ping"
 
+[tasks."ansible:smoke-auth"]
+description = "Check one cluster's Infisical Proxmox credentials against every node (read-only)"
+dir = "ansible"
+run = "uv run ansible-playbook playbooks/smoke-pve-auth.yml --limit ${CLUSTER:-matrix_cluster}"
+
 [tasks."ansible:test-roles"]
 description = "Test all roles with tag-based selection"
 dir = "ansible"

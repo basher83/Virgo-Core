@@ -1,6 +1,9 @@
 # Group variables for Matrix cluster
 # 3-node Proxmox VE 9.x cluster (Foxtrot, Golf, Hotel)
 
+# Infisical path for Matrix secrets (PROXMOX_USERNAME, PROXMOX_PASSWORD, PROXMOX_API_TOKEN)
+infisical_path: /matrix
+
 # =============================================================================
 # Network Configuration
 # =============================================================================
