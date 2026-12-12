@@ -167,8 +167,8 @@ Original cluster with mixed workloads. Planned for migration or sunset.
 
 | Node | Hardware | Storage | Current Use |
 |------|----------|---------|-------------|
-| Alpha (Protectli) | i3-10110U, 64GB | 3.6TB SATA + 1.8TB NVMe | Docker hosts, LXCs |
-| Bravo (Dell T430) | 2× Xeon E5-2680 v4, 256GB | 10.9TB local | VMs, containers |
+| Alpha (Dell T430) | 2× Xeon E5-2680 v4, 256GB | 10.9TB local | VMs, containers |
+| Bravo (Protectli) | i3-10110U, 64GB | 3.6TB SATA + 1.8TB NVMe | Docker hosts, LXCs |
 
 **Network:**
 

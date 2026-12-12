@@ -153,22 +153,22 @@ List of users to manage. Each user requires these keys:
 # Run playbook
 
 cd ansible
-uv run ansible-playbook -i inventory/proxmox.yml playbooks/create-admin-user.yml
+uv run ansible-playbook -i inventory/hosts.yml playbooks/create-admin-user.yml
 
 # Check mode (dry run)
 
-uv run ansible-playbook -i inventory/proxmox.yml playbooks/create-admin-user.yml --check --diff
+uv run ansible-playbook -i inventory/hosts.yml playbooks/create-admin-user.yml --check --diff
 
 # Limit to specific hosts
 
-uv run ansible-playbook -i inventory/proxmox.yml playbooks/create-admin-user.yml --limit foxtrot
+uv run ansible-playbook -i inventory/hosts.yml playbooks/create-admin-user.yml --limit foxtrot
 
 ```
 
 ### Via Command Line Variables
 
 ```bash
-uv run ansible-playbook -i inventory/proxmox.yml playbooks/create-admin-user.yml \
+uv run ansible-playbook -i inventory/hosts.yml playbooks/create-admin-user.yml \
   -e "admin_name=newuser" \
   -e "admin_ssh_key='ssh-rsa AAAAB3...'"
 
@@ -254,7 +254,7 @@ mise run ansible-lint
 ### Dry Run
 
 ```bash
-uv run ansible-playbook -i inventory/proxmox.yml playbooks/create-admin-user.yml \
+uv run ansible-playbook -i inventory/hosts.yml playbooks/create-admin-user.yml \
   --check --diff --limit testhost
 
 ```

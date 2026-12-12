@@ -3,12 +3,12 @@
 # Role: ansible/roles/system_user
 # Usage:
 #   # Create user:
-#   uv run ansible-playbook -i inventory/proxmox.yml playbooks/create-admin-user.yml \
+#   uv run ansible-playbook -i inventory/hosts.yml playbooks/create-admin-user.yml \
 #     -e "admin_name=myuser" \
 #     -e "admin_ssh_key='ssh-rsa AAAAB3...'"
 #
 #   # Remove user:
-#   uv run ansible-playbook -i inventory/proxmox.yml playbooks/create-admin-user.yml \
+#   uv run ansible-playbook -i inventory/hosts.yml playbooks/create-admin-user.yml \
 #     -e "admin_name=myuser" \
 #     -e "admin_state=absent"
 - name: Manage Administrative User

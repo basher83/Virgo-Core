@@ -5,7 +5,7 @@
     dest: "{{ proxmox_network_interfaces_file }}"
     iface: "{{ item.name }}"
     address_family: inet
-    option: bridge_ports
+    option: bridge-ports
     value: "{{ item.interface }}"
     backup: "{{ proxmox_network_backup }}"
     state: present

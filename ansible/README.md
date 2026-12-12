@@ -26,7 +26,7 @@ uses component-based design with reusable roles that work across multiple cluste
 ansible/
 ├── inventory/              # Inventory and group variables
 │   ├── hosts.yml          # Static inventory definition
-│   ├── proxmox.yml        # Proxmox dynamic inventory
+│   ├── host_vars/         # Per-node overrides
 │   └── group_vars/        # Cluster-specific configuration
 │       └── matrix_cluster.yml
 ├── playbooks/             # Task-oriented workflows

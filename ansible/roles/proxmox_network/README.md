@@ -91,7 +91,7 @@ None.
 ---
 
 - name: Enable VLAN Support on Bridge
-  hosts: doggos_cluster
+  hosts: quantum_cluster
   become: true
 
   roles:
@@ -178,7 +178,7 @@ The role converts lists to comma-separated strings.
 
 ```bash
 cd ansible
-uv run ansible-playbook -i inventory/proxmox.yml playbooks/configure-network.yml
+uv run ansible-playbook -i inventory/hosts.yml playbooks/configure-network.yml
 
 ```
 
@@ -408,7 +408,7 @@ This role replaces `proxmox-enable-vlan-bridging.yml`. Migration steps:
 ```yaml
 
 - name: Enable VLAN-Aware Bridging
-  hosts: doggos_cluster
+  hosts: quantum_cluster
   tasks:
     - name: Enable VLAN-aware bridging on vmbr1
       community.general.interfaces_file:
@@ -423,7 +423,7 @@ This role replaces `proxmox-enable-vlan-bridging.yml`. Migration steps:
 ```yaml
 
 - name: Configure Network
-  hosts: doggos_cluster
+  hosts: quantum_cluster
   roles:
     - role: proxmox_network
       vars:
@@ -466,7 +466,7 @@ This role replaces `proxmox-enable-vlan-bridging.yml`. Migration steps:
 6. Test connectivity after changes:
 
    ```bash
-   ansible -i inventory/proxmox.yml matrix_cluster -m ping
+   ansible -i inventory/hosts.yml matrix_cluster -m ping
    ```
 
 ## References

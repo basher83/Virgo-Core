@@ -1,0 +1,3 @@
+# Per-host network values for holly (Quantum cluster), matching /etc/network/interfaces on 2026-12-12.
+quantum_vmbr0_vlan_aware: false
+quantum_vmbr1_mtu: 9000

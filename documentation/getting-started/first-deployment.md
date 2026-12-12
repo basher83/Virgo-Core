@@ -37,15 +37,13 @@ Total: 60 minutes
 
 Configure your cluster nodes and network settings.
 
-### Step 1: Copy example inventory
+### Step 1: Open the inventory
 
-```bash
-cp ansible/inventory/proxmox.yml.example ansible/inventory/proxmox.yml
-```
+The inventory is `ansible/inventory/hosts.yml`, with per-node overrides in `ansible/inventory/host_vars/`. `ansible.cfg` loads every file in `ansible/inventory/`, so keep all hosts in that one file.
 
 ### Step 2: Edit inventory
 
-Edit `ansible/inventory/proxmox.yml`:
+Edit `ansible/inventory/hosts.yml`:
 
 ```yaml
 all:

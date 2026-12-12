@@ -1,5 +1,5 @@
 # Nexus cluster configuration
-# Nodes: alpha (node_id: 50), bravo (node_id: 30)
+# Nodes: alpha (node_id: 30, Dell PowerEdge T430), bravo (node_id: 50, Protectli VP4630)
 # Purpose: Original cluster - mixed LXC/VM workloads
 # Network: Single bridge, local + NFS storage
 # =============================================================================
@@ -17,7 +17,7 @@ cluster_corosync_network: 192.168.30.0/24
 # Single bridge configuration
 proxmox_bridges:
   - name: vmbr0
-    interface: "{{ 'enp1s0' if inventory_hostname == 'alpha' else 'enp130s0f1' }}"
+    interface: "{{ 'enp130s0f1' if inventory_hostname == 'alpha' else 'enp1s0' }}"
     address: "192.168.30.{{ node_id }}/24"
     gateway: 192.168.30.1
     vlan_aware: false
@@ -66,7 +66,7 @@ nexus_nfs_mounts:
 # =============================================================================
 
 # Node-specific hardware details
-# Alpha: Protectli VP4630 (Intel i3-10110U, 64GB RAM, 6x 2.5GbE)
-# Bravo: Dell PowerEdge T430 (Dual Xeon E5-2680 v4, 256GB RAM, 10GbE capable)
+# Alpha: Dell PowerEdge T430 (Dual Xeon E5-2680 v4, 256GB RAM, 10GbE capable)
+# Bravo: Protectli VP4630 (Intel i3-10110U, 64GB RAM, 6x 2.5GbE)
 
 # Physical interfaces vary by node (managed via node-specific logic)

@@ -440,7 +440,7 @@ Roles must be safe to run multiple times without causing errors or unwanted chan
 
 # group_vars/matrix_cluster.yml - Matrix-specific config
 
-# group_vars/doggos_cluster.yml - Doggos-specific config
+# group_vars/quantum_cluster.yml - Quantum-specific config
 
 ```
 

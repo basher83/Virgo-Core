@@ -266,7 +266,7 @@ Replace standalone VLAN playbook with declarative role:
 
 ```yaml
 - name: Enable VLAN-Aware Bridging
-  hosts: doggos_cluster
+  hosts: quantum_cluster
   tasks:
     - name: Enable VLAN-aware bridging on vmbr1
       community.general.interfaces_file:
@@ -279,7 +279,7 @@ Replace standalone VLAN playbook with declarative role:
 
 ```yaml
 - name: Configure Network
-  hosts: doggos_cluster
+  hosts: quantum_cluster
   roles:
     - role: proxmox_network
       vars:
@@ -479,7 +479,7 @@ ip link show
 6. **Test connectivity after changes**:
 
    ```bash
-   ansible -i inventory/proxmox.yml matrix_cluster -m ping
+   uv run ansible -i inventory/hosts.yml matrix_cluster -m ping
    ```
 
 ## See Also
