@@ -4,6 +4,7 @@
 #   Check mode:  uv run ansible-playbook playbooks/system-upgrade.yml --check
 #   Upgrade:     uv run ansible-playbook playbooks/system-upgrade.yml
 #   With reboot: uv run ansible-playbook playbooks/system-upgrade.yml -e auto_reboot=true
+#   Test gates:  tests/system-upgrade/run.sh (stub ceph, no hosts contacted)
 - name: Rolling System Upgrade (CEPH-aware)
   hosts: matrix_cluster
   serial: 1 # One node at a time for CEPH safety
@@ -12,6 +13,9 @@
   vars:
     auto_reboot: false
     ceph_health_timeout: 300 # 5 minutes to wait for CEPH health
+    # Run cluster-wide ceph commands from a node that is not being rebooted, so
+    # noout can still be unset if this node does not come back.
+    ceph_cmd_host: "{{ groups['matrix_cluster'] | difference([inventory_hostname]) | first }}"
   pre_tasks:
     - name: Check CEPH cluster health before upgrade
       ansible.builtin.command: ceph health
@@ -22,10 +26,23 @@
     - name: Display CEPH status
       ansible.builtin.debug:
         msg: "CEPH status: {{ ceph_health_pre.stdout }}"
+    # The recovery wait below accepts only HEALTH_OK or HEALTH_WARN. Starting
+    # from HEALTH_ERR (or an unreadable status) would reboot a node and then
+    # time out with noout set, so stop before touching this node.
+    - name: Fail if CEPH health is HEALTH_ERR or unreadable
+      ansible.builtin.fail:
+        msg: >-
+          CEPH health is not upgradable
+          (rc={{ ceph_health_pre.rc | default('none') }}:
+          {{ ceph_health_pre.stdout or ceph_health_pre.stderr or ceph_health_pre.msg | default('no output') }}).
+          Resolve it before running the rolling upgrade.
+      when: >-
+        ceph_health_pre.rc != 0
+        or ('HEALTH_OK' not in ceph_health_pre.stdout and 'HEALTH_WARN' not in ceph_health_pre.stdout)
     - name: Warn if CEPH not healthy
       ansible.builtin.debug:
         msg: "⚠️  WARNING: CEPH is not healthy. Proceeding with caution."
-      when: ceph_health_pre.stdout is defined and 'HEALTH_OK' not in ceph_health_pre.stdout
+      when: "'HEALTH_OK' not in ceph_health_pre.stdout"
   tasks:
     - name: Update APT cache
       ansible.builtin.apt:
@@ -54,7 +71,7 @@
           ansible.builtin.command: ceph osd set noout
           changed_when: true
           run_once: true
-          delegate_to: "{{ groups['matrix_cluster'][0] }}"
+          delegate_to: "{{ ceph_cmd_host }}"
         - name: Reboot the node
           ansible.builtin.reboot:
             msg: "Rebooting after system upgrade"
@@ -66,12 +83,15 @@
           retries: "{{ (ceph_health_timeout / 10) | int }}"
           delay: 10
           changed_when: false
-          delegate_to: "{{ groups['matrix_cluster'][0] }}"
-        - name: Unset CEPH noout flag after recovery
+          delegate_to: "{{ ceph_cmd_host }}"
+      # Runs even when the reboot or recovery wait fails, so a failed run never
+      # leaves noout set cluster-wide. The play still fails afterwards.
+      always:
+        - name: Unset CEPH noout flag
           ansible.builtin.command: ceph osd unset noout
           changed_when: true
           run_once: true
-          delegate_to: "{{ groups['matrix_cluster'][0] }}"
+          delegate_to: "{{ ceph_cmd_host }}"
   post_tasks:
     - name: Final CEPH health check
       ansible.builtin.command: ceph health
