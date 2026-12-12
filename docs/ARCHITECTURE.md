@@ -387,15 +387,15 @@ All nodes have identical hardware:
 
 | Bridge | Physical Interface | IP Range | MTU | VLAN-aware |
 |--------|-------------------|----------|-----|------------|
-| vmbr0 | enp87s0 | 192.168.10.0/24 | 1500 | Yes (VLANs 2-4094) |
-| vmbr1 | enp2s0f0np0 | 192.168.11.0/24 | 1500 | Yes (VLANs 2-4094) |
+| vmbr0 | enp87s0 | 192.168.10.0/24 | 1500 | lloyd only (VLANs 2-4094) |
+| vmbr1 | enp2s0f0np0 | 192.168.11.0/24 | 9000 on holly and mable, 1500 on lloyd | Yes (VLANs 2-4094) |
 
 **Network Notes:**
 
 - Gateway: 192.168.10.1 (via vmbr0)
 - Dual bridge configuration
-- VLAN capability enabled on both bridges (no specific VLANs actively configured)
-- Standard MTU (1500)
+- VLAN capability enabled on vmbr1 on every node and on vmbr0 on lloyd (no specific VLANs actively configured)
+- vmbr1 runs jumbo frames (MTU 9000) on holly and mable
 - Note: Tailscale0 interface uses MTU 1280
 
 ### Storage Architecture
@@ -558,8 +558,8 @@ Automated DNS management via NetBox + PowerDNS is **planned, not deployed**. Nei
 
 | Node | CPU | RAM | Storage | Management NIC |
 |------|-----|-----|---------|----------------|
-| **Alpha** | Intel i3-10110U (2C/4T) | 64GB DDR4 | 3.6TB SATA + 1.8TB NVMe | Intel I225-V 2.5GbE |
-| **Bravo** | Dual Xeon E5-2680 v4 (28C/56T) | 256GB DDR4 | 10.9TB (boot) | Intel X550 1GbE |
+| **Alpha** | Dual Xeon E5-2680 v4 (28C/56T) | 256GB DDR4 | 10.9TB (boot) | Intel X550 1GbE |
+| **Bravo** | Intel i3-10110U (2C/4T) | 64GB DDR4 | 3.6TB SATA + 1.8TB NVMe | Intel I225-V 2.5GbE |
 
 ### Quantum Cluster Hardware Summary
 
@@ -652,12 +652,12 @@ Automated DNS management via NetBox + PowerDNS is **planned, not deployed**. Nei
 Node IDs match the last octet of management IP addresses:
 
 - **Matrix**: Node IDs 5, 6, 7 → IPs 192.168.3.{5,6,7}
-- **Nexus**: Node IDs 50, 30 → IPs 192.168.30.{50,30}
+- **Nexus**: Node IDs 30, 50 → IPs 192.168.30.{30,50}
 - **Quantum**: Node IDs 3, 2, 4 → IPs 192.168.10.{3,2,4}
 
 ### Inventory Structure
 
-**File**: `ansible/inventory/proxmox.yml`
+**File**: `ansible/inventory/hosts.yml` (per-node overrides in `ansible/inventory/host_vars/`)
 
 **Hierarchy:**
 

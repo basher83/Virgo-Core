@@ -142,7 +142,7 @@ Virgo-Core playbooks are organized into three categories:
 
 # Usage:
 
-#   ansible-playbook -i inventory/proxmox.yml playbooks/playbook-name.yml \
+#   ansible-playbook -i inventory/hosts.yml playbooks/playbook-name.yml \
 
 #     --limit <cluster_name>
 #
@@ -224,12 +224,12 @@ Every playbook must have a comprehensive header:
 
 #   # Run on all clusters
 
-#   ansible-playbook -i inventory/proxmox.yml playbooks/setup-terraform-automation.yml
+#   ansible-playbook -i inventory/hosts.yml playbooks/setup-terraform-automation.yml
 #
 
 #   # Run on specific cluster
 
-#   ansible-playbook -i inventory/proxmox.yml playbooks/setup-terraform-automation.yml \
+#   ansible-playbook -i inventory/hosts.yml playbooks/setup-terraform-automation.yml \
 
 #     --limit matrix_cluster
 #
@@ -439,7 +439,7 @@ Every playbook must have a comprehensive header:
 
 # Usage:
 
-#   ansible-playbook -i inventory/proxmox.yml playbooks/initialize-matrix-cluster.yml
+#   ansible-playbook -i inventory/hosts.yml playbooks/initialize-matrix-cluster.yml
 #
 
 # Reference: docs/clusters/matrix-cluster-setup.md
@@ -594,7 +594,7 @@ Every playbook must have a comprehensive header:
 
 # Usage:
 
-#   ansible-playbook -i inventory/proxmox.yml playbooks/create-admin-user.yml \
+#   ansible-playbook -i inventory/hosts.yml playbooks/create-admin-user.yml \
 
 #     -e "admin_name=jdoe" \
 
@@ -664,7 +664,7 @@ Every playbook must have a comprehensive header:
 
 # Usage:
 
-#   ansible-playbook -i inventory/proxmox.yml playbooks/configure-network.yml \
+#   ansible-playbook -i inventory/hosts.yml playbooks/configure-network.yml \
 
 #     --limit matrix_cluster \
 
@@ -763,26 +763,26 @@ Include complete usage examples with common scenarios:
 
 #   # Default (all clusters)
 
-#   ansible-playbook -i inventory/proxmox.yml playbooks/playbook.yml
+#   ansible-playbook -i inventory/hosts.yml playbooks/playbook.yml
 #
 
 #   # Specific cluster
 
-#   ansible-playbook -i inventory/proxmox.yml playbooks/playbook.yml \
+#   ansible-playbook -i inventory/hosts.yml playbooks/playbook.yml \
 
 #     --limit matrix_cluster
 #
 
 #   # Dry run
 
-#   ansible-playbook -i inventory/proxmox.yml playbooks/playbook.yml \
+#   ansible-playbook -i inventory/hosts.yml playbooks/playbook.yml \
 
 #     --check --diff
 #
 
 #   # With extra variables
 
-#   ansible-playbook -i inventory/proxmox.yml playbooks/playbook.yml \
+#   ansible-playbook -i inventory/hosts.yml playbooks/playbook.yml \
 
 #     -e "admin_name=jdoe" -e "admin_email=jdoe@example.com"
 
@@ -993,7 +993,7 @@ ansible/
 ├── group_vars/
 │   ├── all.yml
 │   ├── matrix_cluster.yml
-│   ├── doggos_cluster.yml
+│   ├── quantum_cluster.yml
 │   └── nexus_cluster.yml
 ├── tasks/
 │   └── infisical-secret-lookup.yml
@@ -1060,7 +1060,7 @@ ansible-playbook --syntax-check playbooks/playbook-name.yml
 Run in check mode to see what would change:
 
 ```bash
-ansible-playbook -i inventory/proxmox.yml playbooks/playbook-name.yml \
+ansible-playbook -i inventory/hosts.yml playbooks/playbook-name.yml \
   --check --diff
 
 ```
@@ -1070,7 +1070,7 @@ ansible-playbook -i inventory/proxmox.yml playbooks/playbook-name.yml \
 Test on a single host first:
 
 ```bash
-ansible-playbook -i inventory/proxmox.yml playbooks/playbook-name.yml \
+ansible-playbook -i inventory/hosts.yml playbooks/playbook-name.yml \
   --limit foxtrot
 
 ```
@@ -1080,7 +1080,7 @@ ansible-playbook -i inventory/proxmox.yml playbooks/playbook-name.yml \
 Test individual phases:
 
 ```bash
-ansible-playbook -i inventory/proxmox.yml playbooks/playbook-name.yml \
+ansible-playbook -i inventory/hosts.yml playbooks/playbook-name.yml \
   --tags network --check
 
 ```
@@ -1099,7 +1099,7 @@ Create mise tasks for common playbook operations:
 description = "Setup Terraform automation on specified cluster"
 run = """
 cd ansible
-uv run ansible-playbook -i inventory/proxmox.yml \
+uv run ansible-playbook -i inventory/hosts.yml \
   playbooks/setup-terraform-automation.yml \
   --limit ${CLUSTER:-matrix_cluster}
 """
@@ -1108,7 +1108,7 @@ uv run ansible-playbook -i inventory/proxmox.yml \
 description = "Initialize Matrix cluster (WARNING: Destructive)"
 run = """
 cd ansible
-uv run ansible-playbook -i inventory/proxmox.yml \
+uv run ansible-playbook -i inventory/hosts.yml \
   playbooks/initialize-matrix-cluster.yml
 """
 
@@ -1116,7 +1116,7 @@ uv run ansible-playbook -i inventory/proxmox.yml \
 description = "Test playbook with check mode"
 run = """
 cd ansible
-uv run ansible-playbook -i inventory/proxmox.yml \
+uv run ansible-playbook -i inventory/hosts.yml \
   playbooks/${PLAYBOOK} \
   --check --diff ${LIMIT:+--limit $LIMIT}
 """

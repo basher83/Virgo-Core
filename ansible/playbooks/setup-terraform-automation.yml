@@ -38,7 +38,7 @@
       {{
 
 
-        (group_names | select('search', '_cluster') | list | first)
+        (group_names | select('match', '.*_cluster$') | list | first)
         | default('default', true)
         | regex_replace('_cluster$', '')
       }}

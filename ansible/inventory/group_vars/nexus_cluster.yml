@@ -66,7 +66,7 @@ nexus_nfs_mounts:
 # =============================================================================
 
 # Node-specific hardware details
-# Alpha: Protectli VP4630 (Intel i3-10110U, 64GB RAM, 6x 2.5GbE)
-# Bravo: Dell PowerEdge T430 (Dual Xeon E5-2680 v4, 256GB RAM, 10GbE capable)
+# Alpha: Dell PowerEdge T430 (Dual Xeon E5-2680 v4, 256GB RAM, 10GbE capable)
+# Bravo: Protectli VP4630 (Intel i3-10110U, 64GB RAM, 6x 2.5GbE)
 
 # Physical interfaces vary by node (managed via node-specific logic)

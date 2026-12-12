@@ -7,7 +7,7 @@
 #
 # Usage:
 #   # Standard deployment
-#   cd ansible && uv run ansible-playbook -i inventory/proxmox.yml playbooks/configure-network.yml
+#   cd ansible && uv run ansible-playbook -i inventory/hosts.yml playbooks/configure-network.yml
 #
 #   # Dry run (check mode)
 #   cd ansible && uv run ansible-playbook playbooks/configure-network.yml \
