@@ -1,11 +1,11 @@
 # playbooks/create-template-doggos.yml
-# Create a Proxmox VM template on Doggos cluster
+# Create a Proxmox VM template on the Quantum cluster (corosync name: doggos)
 #
 # Usage:
 #   uv run ansible-playbook playbooks/create-template-doggos.yml
 #   uv run ansible-playbook playbooks/create-template-doggos.yml -e "target_host=mable"
 #   uv run ansible-playbook playbooks/create-template-doggos.yml -e "proxmox_template_dry_run=true"
-- name: Create Proxmox VM Template on Doggos Cluster
+- name: Create Proxmox VM Template on Quantum Cluster
   hosts: "{{ target_host | default('holly') }}"
   become: true
   gather_facts: true
@@ -36,7 +36,7 @@
       ansible.builtin.debug:
         msg:
           - "Target Host: {{ inventory_hostname }}"
-          - "Cluster: Doggos"
+          - "Cluster: Quantum (corosync name: doggos)"
           - "Template ID: {{ proxmox_template_id }}"
           - "Template Name: {{ proxmox_template_name }}"
           - "Hardware: {{ proxmox_template_cpu_cores }} vCPU / {{ proxmox_template_memory }}MB RAM / {{ proxmox_template_disk_resize }} disk"

@@ -22,7 +22,7 @@ Virgo-Core manages three Proxmox VE clusters with distinct topologies, hardware 
 **Cluster Names & Node IDs:**
 
 - **Matrix**: foxtrot (5), golf (6), hotel (7)
-- **Nexus**: alpha (50), bravo (30)
+- **Nexus**: alpha (30), bravo (50)
 - **Quantum**: holly (3), lloyd (2), mable (4)
 
 **Network Subnets:**
@@ -220,14 +220,14 @@ Nexus is the original Proxmox cluster hosting mixed LXC and VM workloads. Nodes 
 
 | Node | Node ID | Management IP |
 |------|---------|---------------|
-| Alpha | 50 | 192.168.30.50/24 |
-| Bravo | 30 | 192.168.30.30/24 |
+| Alpha | 30 | 192.168.30.30/24 |
+| Bravo | 50 | 192.168.30.50/24 |
 
 **Hostnames**: `{node}.nexus.spaceships.work` (inferred from naming convention)
 
 ### Hardware Configuration
 
-#### Alpha Node
+#### Bravo Node
 
 **Vendor/Model**: Protectli VP4630
 
@@ -258,7 +258,7 @@ Nexus is the original Proxmox cluster hosting mixed LXC and VM workloads. Nodes 
 - **Proxmox VE**: 8.4.0 (manager 8.4.14)
 - **Kernel**: 6.8.12-15-pve
 
-#### Bravo Node
+#### Alpha Node
 
 **Vendor/Model**: Dell PowerEdge T430 (Serial: GN23XM2)
 
@@ -298,7 +298,7 @@ Nexus is the original Proxmox cluster hosting mixed LXC and VM workloads. Nodes 
 
 | Bridge | Physical Interface | IP Range | MTU | VLAN-aware |
 |--------|-------------------|----------|-----|------------|
-| vmbr0 | enp1s0 (alpha) / enp130s0f1 (bravo) | 192.168.30.0/24 | 1500 | No |
+| vmbr0 | enp130s0f1 (alpha) / enp1s0 (bravo) | 192.168.30.0/24 | 1500 | No |
 
 **Network Notes:**
 
@@ -422,8 +422,8 @@ All nodes have identical hardware:
 
 ### Cluster Formation
 
-- **Cluster Name**: `quantum` (renamed from "doggos")
-- **Corosync Network**: TBD (update when Proxmox cluster configured)
+- **Cluster Name**: Proxmox/corosync name is still `doggos`; "Quantum" is this repo's name for it (inventory group `quantum_cluster`)
+- **Corosync Network**: 192.168.10.0/24 (ring0 on each node's management IP)
 - **Status**: Proper Proxmox cluster
 
 ### Former Workloads
@@ -456,7 +456,7 @@ All of these workloads have been removed. See Overview for the current role.
 |---------|---------|---------------|----------|---------|
 | Matrix | 9 | vmbr0 | 192.168.8.0/24 | Corosync cluster communication |
 | Nexus | None | N/A | N/A | No VLANs configured |
-| Quantum | 2-4094 (capability) | vmbr0, vmbr1 | N/A | VLAN-aware, no specific VLANs configured |
+| Quantum | 2-4094 (capability) | vmbr1 (all nodes), vmbr0 (lloyd only) | N/A | VLAN-aware, no specific VLANs configured. vmbr1 MTU is 9000 on holly and mable, 1500 on lloyd |
 
 ### DNS Naming Convention
 

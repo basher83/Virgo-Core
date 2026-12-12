@@ -1,35 +1,42 @@
-# Quantum cluster configuration (formerly "doggos")
+# Quantum cluster configuration (Proxmox corosync cluster name is still "doggos")
 # Nodes: holly (node_id: 3), lloyd (node_id: 2), mable (node_id: 4)
 # Hardware: 3x Minisforum MS-01 (Intel i9-13900H, 32GB RAM, 1TB NVMe)
-# Status: Currently idle, future purpose TBD
+# Role: Omni management plane (omni-host VM); see docs/ARCHITECTURE.md
 # Network: Dual bridges, local + NFS storage
 # =============================================================================
 # Cluster Configuration
 # =============================================================================
-cluster_name: quantum
+# Live corosync cluster name (pvecm status); the cluster was never renamed in Proxmox
+cluster_name: doggos
+cluster_nodes:
+  - lloyd
+  - mable
+  - holly
 # Infisical path for Quantum secrets
 infisical_path: /quantum
 # Cluster formation
 cluster_is_clustered: true
-cluster_corosync_network: TBD # Update when Proxmox cluster configured
+cluster_corosync_network: 192.168.10.0/24
 # =============================================================================
 # Network Configuration
 # =============================================================================
 
-# Dual bridge configuration
+# Dual bridge configuration. The nodes differ: per-host values live in
+# host_vars/<node>.yml (quantum_vmbr0_vlan_aware, quantum_vmbr1_mtu).
 proxmox_bridges:
   # Primary management network
   - name: vmbr0
     interface: enp87s0
     address: "192.168.10.{{ node_id }}/24"
     gateway: 192.168.10.1
-    vlan_aware: true
+    vlan_aware: "{{ quantum_vmbr0_vlan_aware }}"
     vlan_ids: "2-4094"
     comment: "Management network"
   # Secondary network
   - name: vmbr1
     interface: enp2s0f0np0
     address: "192.168.11.{{ node_id }}/24"
+    mtu: "{{ quantum_vmbr1_mtu }}"
     vlan_aware: true
     vlan_ids: "2-4094"
     comment: "Secondary network"

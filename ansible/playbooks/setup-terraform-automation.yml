@@ -33,7 +33,7 @@
     # =============================================================================
 
     # Auto-detect cluster name from inventory group
-    # Expects groups named like: matrix_cluster, doggos_cluster, etc.
+    # Expects groups named like: matrix_cluster, quantum_cluster, nexus_cluster
     cluster_name: >-
       {{
 

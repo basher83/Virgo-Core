@@ -15,7 +15,9 @@
     proxmox_template_name: "ubuntu-2404-template"
     # Enable Infisical for SSH key management
     proxmox_template_use_infisical: true
-    proxmox_template_infisical_path: "/matrix"
+    # Same key source as create-template-doggos.yml; /matrix has no ANSIBLE_SSH_KEYS secret
+    proxmox_template_infisical_path: "/ssh"
+    proxmox_template_infisical_secret_name: "PROD_PUB_KEY"
     # Hardware defaults (can be overridden)
     # proxmox_template_cpu_cores: 2
     # proxmox_template_memory: 2048
