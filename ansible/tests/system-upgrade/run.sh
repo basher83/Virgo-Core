@@ -7,7 +7,7 @@
 # Usage (from ansible/): tests/system-upgrade/run.sh
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
-work=$(mktemp -d)
+work=$(mktemp -d) || exit 1
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/bin"
 cat > "$work/bin/ceph" <<'STUB'
