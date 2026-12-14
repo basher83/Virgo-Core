@@ -29,15 +29,6 @@ Comprehensive bibliography of tools, projects, and documentation referenced in V
 - **community.proxmox Collection**: [https://docs.ansible.com/ansible/latest/collections/community/proxmox/](https://docs.ansible.com/ansible/latest/collections/community/proxmox/)
 - **Ansible NetBox Modules**: [https://github.com/netbox-community/ansible_modules](https://github.com/netbox-community/ansible_modules)
 
-### OpenTofu
-
-- **OpenTofu Documentation**: [https://opentofu.org/docs/](https://opentofu.org/docs/)
-- **OpenTofu Registry**: [https://github.com/opentofu/registry](https://github.com/opentofu/registry)
-
-### Terraform
-
-- **Terraform Proxmox Provider**: [https://registry.terraform.io/providers/Telmate/proxmox/latest/docs](https://registry.terraform.io/providers/Telmate/proxmox/latest/docs)
-
 ## IPAM & DNS
 
 ### NetBox
@@ -88,11 +79,6 @@ Comprehensive bibliography of tools, projects, and documentation referenced in V
 
 - **ProxSpray GitHub**: [https://github.com/cssnr/proxspray](https://github.com/cssnr/proxspray)
 - **Purpose**: Proxmox cluster deployment automation (analyzed for design patterns in Virgo-Core)
-
-### Triangulum-Prime
-
-- **Triangulum-Prime GitHub**: [https://github.com/basher83/Triangulum-Prime](https://github.com/basher83/Triangulum-Prime)
-- **Terraform BGP VM Module**: [https://github.com/basher83/Triangulum-Prime/tree/main/terraform-bgp-vm](https://github.com/basher83/Triangulum-Prime/tree/main/terraform-bgp-vm)
 
 ## Writing & Documentation Standards
 

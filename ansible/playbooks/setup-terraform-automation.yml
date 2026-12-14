@@ -167,8 +167,6 @@
           To use with Terraform:
             source {{ terraform_env_dir }}/proxmox-{{-
             inventory_hostname_short }}
-            cd terraform/netbox-vm
-            tofu plan
           {% endif %}
 
           Test SSH connection:

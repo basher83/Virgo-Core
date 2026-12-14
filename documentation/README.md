@@ -36,7 +36,7 @@ Essential references you will consult regularly:
 ### External References
 
 - **[core/references.md](core/references.md)** - Comprehensive bibliography of tools, projects, documentation for
-  Proxmox, CEPH, Ansible, OpenTofu, NetBox, PowerDNS, Infisical
+  Proxmox, CEPH, Ansible, NetBox, PowerDNS, Infisical
 
 ## Planning Documents
 
@@ -69,7 +69,7 @@ Active planning and brainstorming:
 
 **Looking for tool documentation?**
 
-1. Check [core/references.md](core/references.md) for links to Proxmox, CEPH, Ansible, OpenTofu, NetBox, PowerDNS
+1. Check [core/references.md](core/references.md) for links to Proxmox, CEPH, Ansible, NetBox, PowerDNS
 
 **Evaluating design decisions?**
 
@@ -105,7 +105,7 @@ mintlify/
 ├── getting-started/   # Installation, first deployment, common workflows
 ├── architecture/      # System architecture, design decisions
 ├── roles/             # Role-by-role usage guides
-├── api-reference/     # Terraform modules, Ansible variables, Python tools
+├── api-reference/     # Ansible variables, Python tools
 └── advanced/          # CEPH storage, multi-cluster, custom development
 ```
 

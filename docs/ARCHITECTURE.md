@@ -611,19 +611,6 @@ Automated DNS management via NetBox + PowerDNS is **planned, not deployed**. Nei
 
 **Example**: `{{ lookup('infisical', 'SECRET_NAME') }}`
 
-### Terraform/OpenTofu Integration
-
-**Modules Used**: External module from `github.com/basher83/Triangulum-Prime//terraform-bgp-vm`
-
-**Supported VM Types:**
-
-- `vm_type = "image"`: Downloads cloud image and creates template
-- `vm_type = "clone"`: Clones from existing template to create VMs
-
-**Key Principle**: Only specify values that differ from module defaults
-
-**Reference**: See [VM Deployment Guide](../terraform/netbox-vm/README.md)
-
 ### Ansible Automation
 
 **Roles**: 6 production-ready roles managing Proxmox infrastructure:
@@ -691,7 +678,6 @@ all
 
 ### Tooling Conventions
 
-- **Use `tofu` not `terraform`**: Repository migrated to OpenTofu
 - **Ansible via uv**: Always prefix with `uv run` (e.g., `uv run ansible-playbook`)
 - **Mise for tasks**: Use `mise run <task>` for common operations
 
