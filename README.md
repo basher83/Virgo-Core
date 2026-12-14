@@ -263,7 +263,7 @@ TAGS=proxmox_network CHECK=1 mise run ansible:test-roles
 # Lint Ansible code
 mise run ansible-lint
 
-# Run all validation
+# Run the repository check (all linters)
 mise run check
 ```
 
