@@ -33,13 +33,13 @@ matrix_cluster:
     node-b:
 INV
 
-# status <health> <osds up> <osds total> <pgs active+clean> <pgs total> [osd_up_since]
-# Prints `ceph status -f json` in the shape Squid returns. OSDs are always
-# in (noout keeps a rebooting node's OSDs in); unclean PGs are degraded.
+# status <health> <osds up> <osds total> <pgs active+clean> <pgs total> [osd_up_since] [osds in]
+# Prints `ceph status -f json` in the shape Squid returns. OSDs in defaults to
+# the total (noout keeps a rebooting node's OSDs in); unclean PGs are degraded.
 status() {
   local degraded=$(($5 - $4))
   printf '{"health":{"status":"%s","checks":{"AUTH_INSECURE_CLIENT_KEY_TYPE":{}}},' "$1"
-  printf '"osdmap":{"num_osds":%d,"num_up_osds":%d,"num_in_osds":%d,"osd_up_since":%d},' "$3" "$2" "$3" "${6:-200}"
+  printf '"osdmap":{"num_osds":%d,"num_up_osds":%d,"num_in_osds":%d,"osd_up_since":%d},' "$3" "$2" "${7:-$3}" "${6:-200}"
   printf '"pgmap":{"num_pgs":%d,"pgs_by_state":[{"state_name":"active+clean","count":%d}' "$5" "$4"
   [ "$degraded" -gt 0 ] && printf ',{"state_name":"active+undersized+degraded","count":%d}' "$degraded"
   printf ']}}\n'
@@ -79,6 +79,16 @@ scenario "clean HEALTH_WARN passes the gate" "$clean_warn" 0 \
   "status -f json*" "TASK [Update APT cache]" --check
 scenario "HEALTH_WARN with OSDs down stops before apt" "$node_down_warn" 0 \
   "status -f json" "OSDs 8/12 up, 12/12 in; PGs 0/97 active+clean" -e auto_reboot=true --check
+scenario "PGs not all clean stops before apt" "$(status HEALTH_WARN 12 12 96 97)" 0 \
+  "status -f json" "12/12 in; PGs 96/97 active+clean" -e auto_reboot=true --check
+scenario "OSD out stops before apt" "$(status HEALTH_WARN 12 12 97 97 200 11)" 0 \
+  "status -f json" "OSDs 12/12 up, 11/12 in" -e auto_reboot=true --check
+# The baseline for osd_up_since is read inside the reboot block, before noout.
+# The reboot then fails: Ansible refuses to reboot over a local connection.
+scenario "baseline is read before noout" "$clean_warn" 0 \
+  "status -f json|osd set noout|osd unset noout" "changed: [node-a -> node-b]" \
+  -e "{\"auto_reboot\": true, \"reboot_required\": {\"stat\": {\"exists\": true}}}" \
+  --start-at-task "Read CEPH status before reboot"
 scenario "failed reboot unsets noout" "$clean_warn" 0 \
   "osd set noout|osd unset noout" "changed: [node-a -> node-b]" \
   -e "$in_block" --start-at-task "Set CEPH noout flag before reboot"
@@ -95,7 +105,8 @@ scenario "recovery wait holds on HEALTH_WARN with OSDs down" "$node_down_warn" 0
 scenario "recovery wait holds on stale all-up status" "$(status HEALTH_WARN 12 12 97 97 100)" 0 \
   "status -f json|status -f json|status -f json|osd unset noout" "changed: [node-a -> node-b]" \
   -e "$in_block" --start-at-task "Wait for CEPH OSDs up and PGs active+clean"
-scenario "recovery wait reads status in check mode" "$clean_warn" 0 \
+# Check mode skips the reboot, so osd_up_since does not move (100 = baseline).
+scenario "recovery wait passes in check mode without a restart" "$(status HEALTH_WARN 12 12 97 97 100)" 0 \
   "status -f json|health" "ok: [node-a -> node-b]" \
   -e "$in_block" --check --start-at-task "Wait for CEPH OSDs up and PGs active+clean"
 

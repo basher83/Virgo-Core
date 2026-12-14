@@ -29,8 +29,9 @@
          | selectattr('state_name', 'match', 'active\+clean(\+|$)')
          | map(attribute='count') | sum }}
     # osd_up_since is when the cluster last reached all OSDs up. After a reboot
-    # it must move past the value read before the reboot, or the "all up"
-    # being read predates the node going down.
+    # it must move past the value read just before the reboot (ceph_status_pre),
+    # or the "all up" being read predates the node going down.
+    ceph_osd_up_since_pre: "{{ (ceph_status_pre.stdout | from_json).osdmap.osd_up_since }}"
     ceph_osds_restarted: >-
       {{ ceph_json.osdmap.osd_up_since | int > ceph_osd_up_since_pre | int }}
     ceph_recovered: >-
@@ -67,9 +68,6 @@
           PGs {{ ceph_pgs_clean }}/{{ ceph_pgs_total }} active+clean.
           Resolve it before running the rolling upgrade.
       when: not ceph_recovered | bool
-    - name: Record when all CEPH OSDs were last up
-      ansible.builtin.set_fact:
-        ceph_osd_up_since_pre: "{{ ceph_json.osdmap.osd_up_since }}"
     - name: Display CEPH status
       ansible.builtin.debug:
         msg: >-
@@ -101,6 +99,12 @@
         - reboot_required.stat.exists
         - auto_reboot | bool
       block:
+        - name: Read CEPH status before reboot
+          ansible.builtin.command: ceph status -f json
+          register: ceph_status_pre
+          changed_when: false
+          check_mode: false
+          delegate_to: "{{ ceph_cmd_host }}"
         - name: Set CEPH noout flag before reboot
           ansible.builtin.command: ceph osd set noout
           changed_when: true
@@ -111,11 +115,12 @@
             msg: "Rebooting after system upgrade"
             reboot_timeout: 300
         # Passes only once the node's OSDs have restarted and rejoined and every
-        # PG is active+clean again.
+        # PG is active+clean again. Check mode skips the reboot, so it waits only
+        # on the counts there.
         - name: Wait for CEPH OSDs up and PGs active+clean
           ansible.builtin.command: ceph status -f json
           register: ceph_status
-          until: ceph_status.rc == 0 and ceph_osds_restarted | bool and ceph_recovered | bool
+          until: ceph_status.rc == 0 and (ansible_check_mode or ceph_osds_restarted | bool) and ceph_recovered | bool
           retries: "{{ (ceph_recovery_timeout | int / 10) | int }}"
           delay: 10
           changed_when: false
