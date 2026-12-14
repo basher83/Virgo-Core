@@ -28,6 +28,27 @@ Essential references you will consult regularly:
 - **[design/ansible-role-design.md](design/ansible-role-design.md)** - Role structure patterns, molecule testing, documentation standards
 - **[design/ansible-playbook-design.md](design/ansible-playbook-design.md)** - Playbook orchestration, inventory
   management, secrets handling with Infisical
+- **[design/ansible-design-patterns.md](design/ansible-design-patterns.md)** - Implementation patterns, anti-patterns,
+  and review checklist
+
+### Getting Started
+
+- **[getting-started/prerequisites.md](getting-started/prerequisites.md)** - Hardware, network, and software requirements
+- **[getting-started/installation.md](getting-started/installation.md)** - Development environment setup with mise, uv,
+  Ansible, and Infisical
+- **[getting-started/first-deployment.md](getting-started/first-deployment.md)** - Deploy a three-node Proxmox cluster
+  with CEPH storage
+
+### Role Guides
+
+Usage guides for the roles under `ansible/roles/`. The role's `defaults/` and `tasks/` remain the source of truth.
+
+- **[roles/system_user.md](roles/system_user.md)** - Linux users, SSH keys, and sudo
+- **[roles/proxmox_access.md](roles/proxmox_access.md)** - Proxmox users, groups, tokens, and ACLs
+- **[roles/proxmox_network.md](roles/proxmox_network.md)** - Bridges, VLANs, and jumbo frames
+- **[roles/proxmox_repository.md](roles/proxmox_repository.md)** - Proxmox and CEPH APT repositories
+- **[roles/proxmox_cluster.md](roles/proxmox_cluster.md)** - Cluster formation and Corosync
+- **[roles/proxmox_ceph.md](roles/proxmox_ceph.md)** - CEPH OSDs, pools, and health checks
 
 ### Integration Architecture
 
@@ -96,21 +117,6 @@ The `archive/` directory preserves historical documents that informed current de
 These documents provide historical context but are superseded by current documentation. Consult them when researching
 design evolution or implementation details from v1.0.0 development.
 
-## Mintlify Documentation Site
-
-The `mintlify/` directory contains source content for the Mintlify documentation site:
-
-```text
-mintlify/
-├── getting-started/   # Installation, first deployment, common workflows
-├── architecture/      # System architecture, design decisions
-├── roles/             # Role-by-role usage guides
-├── api-reference/     # Ansible variables, Python tools
-└── advanced/          # CEPH storage, multi-cluster, custom development
-```
-
-**Status**: Infrastructure configured, ready for content population.
-
 ## Documentation Standards
 
 All documentation follows Strunk and White's *Elements of Style*:
@@ -126,13 +132,15 @@ These principles ensure clarity and precision across all documents.
 
 ### By Category
 
+**Getting Started**: `getting-started/`
+
+**Role Guides**: `roles/`
+
 **Core Specifications**: `core/goals.md`, `core/infrastructure.md`, `core/netbox-powerdns.md`, `core/references.md`
 
-**Ansible Design**: `design/ansible-philosophy.md`, `design/ansible-role-design.md`, `design/ansible-playbook-design.md`
+**Ansible Design**: `design/`
 
 **Active Planning**: `brainstorming/next-features-2025-11.md`, `brainstorming/documentation-audit-2025-11.md`
-
-**Mintlify Content**: `mintlify/` (documentation site source)
 
 **Historical Context**: `archive/2025-10-23/`, `archive/2025-11-v1.0/`
 
@@ -140,27 +148,11 @@ These principles ensure clarity and precision across all documents.
 
 **Foundational** (read first): `core/goals.md`, `core/infrastructure.md`, `design/ansible-philosophy.md`
 
-**Active Reference**: All files in `core/` and `design/`
+**Active Reference**: All files in `core/`, `design/`, `getting-started/`, and `roles/`
 
 **Active Planning**: All files in `brainstorming/`
 
-**Documentation Site**: All files in `mintlify/`
-
 **Historical**: All files in `archive/`
-
-## Current State (Post-v1.0.0)
-
-**Active Documents**: 9 files organized by purpose
-
-- 4 core specification documents
-- 3 Ansible design documents
-- 2 active planning documents
-
-**Mintlify Infrastructure**: Configured, ready for content
-
-**Archive**: 12 historical documents from v1.0.0 development
-
-**Structure**: Clean, focused on v2.0.0 development
 
 ## Contributing
 
@@ -169,7 +161,7 @@ When creating new documentation:
 1. Place specifications in `core/`
 2. Place design documentation in `design/`
 3. Place active planning in `brainstorming/`
-4. Place Mintlify content in appropriate `mintlify/` subdirectory
+4. Place setup and onboarding guides in `getting-started/` and role usage guides in `roles/`
 5. Follow Elements of Style principles
 6. Update this README to include the new document
 
