@@ -1,6 +1,6 @@
 ---
 title: Installation
-description: Set up your development environment with mise, uv, Ansible, OpenTofu, and Infisical for Virgo-Core
+description: Set up your development environment with mise, uv, Ansible, and Infisical for Virgo-Core
 ---
 
 # Installation
@@ -18,7 +18,6 @@ This guide installs:
 - **mise** - Tool version manager and task runner
 - **uv** - Fast Python package manager
 - **Ansible** - Infrastructure automation
-- **OpenTofu** - Infrastructure as Code
 - **Infisical CLI** - Secrets management
 
 ## Installation Steps
@@ -37,7 +36,7 @@ cd Virgo-Core
 
 ```bash
 ls -la
-# Expected: See .mise.toml, ansible/, terraform/, etc.
+# Expected: See .mise.toml, ansible/, etc.
 ```
 
 ## Step 2: Install mise
@@ -80,7 +79,6 @@ This installs:
 - uv (Python package manager)
 - Python 3.13+
 - Ansible and collections
-- OpenTofu
 - All Python dependencies
 
 **Expected Output**:
@@ -106,10 +104,6 @@ python3 --version
 # Check Ansible
 ansible --version
 # Expected: 2.x.x
-
-# Check OpenTofu
-tofu --version
-# Expected: 1.10.x
 ```
 
 ## Step 4: Configure Infisical

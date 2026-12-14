@@ -20,3 +20,7 @@ Scope: source synthesis and navigation. No deployment, secret retrieval, authent
 ## 2026-09-11 — lint | Initial structural checks
 
 `python3 wiki/validate.py` returned: 7 content pages; 21 pinned sources; 0 errors. A disposable copied-wiki fixture with an injected nonexistent wikilink was correctly rejected for that link. This demonstrates structural checks, not semantic accuracy or runtime validity. The source checkout remained unchanged outside the new wiki/ directory.
+
+## 2026-12-14 — update | Drop routes to removed Terraform configs
+
+PR #113 deleted `terraform/` because its Triangulum-Prime module source no longer exists (issue #111). task-routing.md lost the "Provision a VM" row and the template root-configuration link, which pointed at deleted files. Pages that cite `terraform/` through pinned revision links are unchanged. The source-drift errors from `wiki/validate.py` remain until the wiki is re-pinned to a newer revision.

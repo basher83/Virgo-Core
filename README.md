@@ -9,8 +9,7 @@ Infrastructure as Code practices. The project targets a 3-node cluster named "Ma
 providing automated cluster initialization, CEPH distributed storage deployment, network configuration, and VM
 provisioning.
 
-OpenTofu handles infrastructure provisioning while Ansible manages configuration, demonstrating enterprise-level
-automation practices for homelab environments.
+Ansible manages configuration, demonstrating enterprise-level automation practices for homelab environments.
 
 ## Key Features
 
@@ -41,7 +40,6 @@ comprehensive documentation. See [ansible-migration-completion.md](docs/archive/
 
 ### Technology Stack
 
-- **OpenTofu**: v1.10.x for VM and template provisioning
 - **Ansible**: Configuration management with role-based architecture
 - **Python**: 3.13+ with `uv` for dependency management
 - **Mise**: Task runner and tool version manager
@@ -54,7 +52,6 @@ Before using Virgo-Core, you need:
 - **Mise**: Task runner and tool manager (install from [mise.jdx.dev](https://mise.jdx.dev))
 - **Python**: 3.13 or later (managed via Mise)
 - **uv**: Python package manager (managed via Mise)
-- **OpenTofu**: 1.10.x (managed via Mise)
 - **Infisical**: For secrets management
 - **SSH Access**: To target Proxmox nodes
 
@@ -136,9 +133,6 @@ Virgo-Core/
 │       ├── proxmox_repository/ # APT repository management
 │       ├── proxmox_cluster/    # Cluster formation
 │       └── proxmox_ceph/       # CEPH storage deployment
-├── terraform/                  # OpenTofu/Terraform configurations
-│   ├── netbox-template/        # VM template creation
-│   └── netbox-vm/              # VM deployment
 ├── docs/                       # Documentation
 │   ├── infrastructure.md       # Hardware and network specs
 │   ├── goals.md                # Project roadmap
@@ -186,8 +180,8 @@ HOSTS=foxtrot mise run ansible:install-docker
 ### Code Quality
 
 ```bash
-# Format all code (Terraform and YAML)
-mise run fmt-all
+# Format all code (YAML)
+mise run yaml-fmt
 
 # Run all linters
 mise run lint-all
@@ -204,12 +198,6 @@ mise run full-check
 ```bash
 # Build VM template from cloud image
 TEMPLATE_NAME=ubuntu-22.04 IMAGE_URL=https://... mise run ansible:build-template
-
-# Deploy VM using OpenTofu
-cd terraform/netbox-vm
-tofu init
-tofu plan
-tofu apply
 ```
 
 ## Ansible Roles
@@ -236,7 +224,6 @@ Detailed documentation covers all aspects of the project:
 - **[ansible-migration-plan.md](docs/archive/2025-11-v1.0/ansible-migration-plan.md)**: Role development strategy
 - **[ansible-migration-completion.md](docs/archive/2025-11-v1.0/ansible-migration-completion.md)**: Migration results and metrics
 - **[netbox-powerdns.md](documentation/core/netbox-powerdns.md)**: DNS and IPAM integration architecture
-- **[terraform/netbox-vm/README.md](terraform/netbox-vm/README.md)**: VM deployment guide with examples
 
 ## Development Workflow
 
@@ -276,8 +263,8 @@ TAGS=proxmox_network CHECK=1 mise run ansible:test-roles
 # Lint Ansible code
 mise run ansible-lint
 
-# Run all validation
-mise run validate-all
+# Run the repository check (all linters)
+mise run check
 ```
 
 ### Pre-Commit Hooks
@@ -298,11 +285,9 @@ git commit --no-verify
 
 ## Important Conventions
 
-- **Use `tofu` not `terraform`**: The project uses OpenTofu
 - **Prefix Ansible with `uv run`**: Always run Ansible via `uv run ansible-playbook`
 - **Use Mise for tasks**: Run operations via `mise run <task>` for consistency
 - **Never commit secrets**: Use Infisical for all sensitive data
-- **Specify only changed values**: Omit module defaults in Terraform configs
 - **Test with check mode**: Validate changes with `CHECK=1` before applying
 
 ## Contributing
@@ -329,7 +314,6 @@ This project is licensed under the MIT License. See [LICENSE](LICENSE) for detai
 
 ## Related Projects
 
-- **Triangulum-Prime**: External Terraform module for BGP-enabled VMs
 - **NetBox**: Source of truth for IPAM and infrastructure documentation
 - **PowerDNS**: Authoritative DNS server with API integration
 

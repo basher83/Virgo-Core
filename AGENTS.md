@@ -6,7 +6,6 @@ Agent guidance for Virgo-Core. Keep this file short and operational; link to can
 
 Virgo-Core is IaC/config management for the Matrix Proxmox cluster:
 
-- OpenTofu provisions VM templates and NetBox VM configs under `terraform/`.
 - Ansible configures Proxmox hosts, networking, access, clustering, templates, LXC, tuning, and CEPH under `ansible/`.
 - Matrix nodes are Foxtrot, Golf, and Hotel.
 
@@ -16,26 +15,14 @@ Virgo-Core is IaC/config management for the Matrix Proxmox cluster:
 - Python compatibility: `pyproject.toml` and per-script inline metadata.
 - Ansible dependencies: `ansible/requirements.yml`.
 - Ansible inventory/config: `ansible/inventory/` and `ansible/ansible.cfg`.
-- Terraform module defaults: upstream `Triangulum-Prime//terraform-bgp-vm` docs/defaults.
 - Project docs index: `documentation/README.md`.
 
 ## Non-negotiable conventions
 
-- Use `tofu`, not `terraform`.
 - Run Ansible through `uv run`.
 - Prefer `mise run <task>` for repo automation; check `.mise.toml` before inventing commands.
 - Do not commit plaintext secrets. Use Infisical/local env only as intended.
-- Do not repeat upstream module defaults in Terraform configs; specify only overrides.
 - Keep docs pointed at canonical files instead of copying tool versions, role lists, or command details.
-
-## Terraform/OpenTofu
-
-Current root configs:
-
-- `terraform/netbox-template/` — creates image/template VMs with `vm_type = "image"`.
-- `terraform/netbox-vm/` — clones VMs with `vm_type = "clone"`.
-
-Both use `github.com/basher83/Triangulum-Prime//terraform-bgp-vm?ref=v1.0.0`. Examples may lag; verify module sources before treating example docs as current.
 
 ## Ansible
 

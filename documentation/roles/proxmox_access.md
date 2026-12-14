@@ -303,11 +303,6 @@ source ~/tmp/.proxmox-terraform/proxmox-foxtrot
 # Verify variables
 echo $PROXMOX_VE_ENDPOINT
 echo $PROXMOX_VE_API_TOKEN
-
-# Run Terraform
-cd terraform/netbox-vm
-tofu plan
-tofu apply
 ```
 
 Environment file exports:

@@ -1,7 +1,7 @@
 ---
 title: "Start from a task"
 created: "2026-09-11"
-updated: "2026-09-11"
+updated: "2026-12-14"
 type: "concept"
 tags: ["virgo-core"]
 sources: ["CLAUDE.md", "documentation/README.md", "ansible/playbooks/create-ansible-user.yml", ".mise.toml"]
@@ -20,8 +20,7 @@ source_revision: "166734f0c4ad5169d7140b5177e315118edfa578"
 | Install Docker | [install-docker.yml](../ansible/playbooks/install-docker.yml) | `komodo` targeting and completion-marker behavior |
 | Change Proxmox networking | [configure-network.yml](../ansible/playbooks/configure-network.yml), `proxmox_network` | Interface/bridge identity and out-of-band recovery |
 | Form a cluster or deploy Ceph | [initialize-matrix-cluster.yml](../ansible/playbooks/initialize-matrix-cluster.yml) | Cluster membership, storage identities, data preservation |
-| Provision a VM | [VM root configuration](../terraform/netbox-vm/main.tf) | State owner, module version, template and target node |
-| Build a template | [template root configuration](../terraform/netbox-template/main.tf), `proxmox_template` | Choose a route deliberately; wrapper drift exists |
+| Build a template | `proxmox_template` | Choose a route deliberately; wrapper drift exists |
 | Manage an LXC | [LXC role](../ansible/roles/proxmox_lxc/README.md) | Container identity, state, API trust and privileges |
 | Upgrade Matrix hosts | [system-upgrade.yml](../ansible/playbooks/system-upgrade.yml) | Live health, reboot choice and recovery behavior |
 | Configure a bare-metal inference host | Existing account/Docker components are candidates | No complete inference onboarding route is established here |

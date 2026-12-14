@@ -302,12 +302,6 @@ After you run the role with `export_terraform_env: true`:
 
 source ~/tmp/.proxmox-terraform/proxmox-foxtrot
 
-# Use with OpenTofu/Terraform
-
-cd terraform/netbox-vm
-tofu plan
-tofu apply
-
 ```
 
 The environment file exports:
