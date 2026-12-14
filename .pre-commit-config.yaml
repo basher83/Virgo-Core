@@ -55,8 +55,3 @@ repos:
     hooks:
       - id: shfmt
         args: [-w, -i, "2"]
-  # Terraform formatting and validation
-  - repo: https://github.com/antonbabenko/pre-commit-terraform
-    rev: v1.104.0
-    hooks:
-      - id: terraform_fmt

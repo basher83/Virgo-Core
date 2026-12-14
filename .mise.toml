@@ -1,4 +1,4 @@
-# Mise configuration for terraform-homelab
+# Mise configuration for Virgo-Core
 min_version = "2024.9.5"
 
 [settings]
@@ -15,16 +15,13 @@ truncate = true
 eza = "0.23.5"
 fd = "10.5.2"
 rg = "16.0.0"
-terraform-docs = "0.25.1"
 python = "3.14.2"
-tflint = "0.66.0"
 git-cliff = "2.14.2"
 yamllint = "1.38.0"
 yamlfmt = "0.21.0"
 shellcheck = "0.12.0"
 uv = "0.13.14"
 "pipx:rumdl" = "0.4.2"
-opentofu = "1.13.11"
 
 
 [env]
@@ -162,43 +159,13 @@ uv run ansible-playbook -i inventory/hosts.yml \
 """
 # === Ansible tasks ===
 
-[tasks.fmt]
-description = "Format all OpenTofu files recursively"
-dir = "terraform"
-run = "tofu fmt -recursive"
-
 [tasks.yaml-fmt]
 description = "Format YAML files"
 run = "yamlfmt ."
 
-[tasks.fmt-check]
-description = "Check formatting recursively (non-mutating, CI-friendly)"
-dir = "terraform"
-run = "tofu fmt -recursive -check -diff"
-
-[tasks.fmt-all]
-description = "Format all files (Terraform and YAML)"
-depends = ["fmt", "yaml-fmt"]
-
-[tasks.prod-validate]
-description = "Validate Terraform configuration"
-dir = "terraform"
-run = "tofu init -backend=false -input=false >/dev/null && tofu validate"
-
-[tasks.docs-check]
-description = "Check if Terraform documentation is up-to-date"
-dir = "terraform"
-run = "terraform-docs --config ../.terraform-docs.yml --output-check ."
-
-[tasks.lint-prod]
-description = "Run TFLint on Terraform configuration"
-dir = "terraform"
-run = "tflint --init && tflint"
-
 [tasks.check]
-description = "Format, lint, and validate Terraform configuration"
-depends = ["fmt", "lint-prod", "prod-validate"]
-env = { TF_IN_AUTOMATION = "true", TF_INPUT = "false" }
+description = "Run all linters"
+depends = ["lint-all"]
 
 # === Hooks tasks ===
 [tasks.hooks-install]
@@ -243,21 +210,13 @@ depends = [
   "shellcheck",
   "yaml-lint",
   "markdown-lint",
-  "lint-prod",
   "ansible-lint",
 ]
 
-[tasks.validate-all]
-description = "Validate Terraform configuration"
-depends = ["prod-validate"]
-
 [tasks.full-check]
-description = "Complete validation including formatting, linting, docs, and security"
+description = "Complete validation including formatting, linting, and security"
 depends = [
-  "fmt-all",
-  "validate-all",
+  "yaml-fmt",
   "lint-all",
-  "docs-check",
   "infisical-scan",
 ]
-env = { TF_IN_AUTOMATION = "true", TF_INPUT = "false" }
