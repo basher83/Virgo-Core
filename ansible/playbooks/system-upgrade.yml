@@ -12,37 +12,73 @@
   become: true
   vars:
     auto_reboot: false
-    ceph_health_timeout: 300 # 5 minutes to wait for CEPH health
+    ceph_recovery_timeout: 300 # seconds to wait for OSDs up and PGs active+clean
     # Run cluster-wide ceph commands from a node that is not being rebooted, so
     # noout can still be unset if this node does not come back.
     ceph_cmd_host: "{{ groups['matrix_cluster'] | difference([inventory_hostname]) | first }}"
+    # Parsed from `ceph status -f json`, registered as ceph_status. The gates
+    # use these counts, not the health string: the resting state can be
+    # HEALTH_WARN, and a set noout flag alone raises OSDMAP_FLAGS (#109).
+    ceph_json: "{{ ceph_status.stdout | from_json }}"
+    ceph_osds_total: "{{ ceph_json.osdmap.num_osds }}"
+    ceph_osds_up: "{{ ceph_json.osdmap.num_up_osds }}"
+    ceph_osds_in: "{{ ceph_json.osdmap.num_in_osds }}"
+    ceph_pgs_total: "{{ ceph_json.pgmap.num_pgs }}"
+    # active+clean, alone or with a scrub or snap-trim suffix only. Those run
+    # routinely on a healthy cluster. Any other suffix does not count: data
+    # movement (remapped, backfill_*, recovery_*), errors (inconsistent,
+    # snaptrim_error) or slow reads (laggy, wait).
+    ceph_pgs_clean: >-
+      {{ ceph_json.pgmap.pgs_by_state
+         | selectattr('state_name', 'match', '^active\+clean(\+(scrubbing|deep|snaptrim|snaptrim_wait))*$')
+         | map(attribute='count') | sum }}
+    # osd_up_since is when the cluster last reached all OSDs up. After a reboot
+    # it must move past the value read just before the reboot (ceph_status_pre),
+    # or the "all up" being read predates the node going down.
+    ceph_osd_up_since_pre: "{{ (ceph_status_pre.stdout | from_json).osdmap.osd_up_since }}"
+    ceph_osds_restarted: >-
+      {{ ceph_json.osdmap.osd_up_since | int > ceph_osd_up_since_pre | int }}
+    ceph_recovered: >-
+      {{ ceph_osds_up | int == ceph_osds_total | int
+         and ceph_osds_in | int == ceph_osds_total | int
+         and ceph_pgs_clean | int == ceph_pgs_total | int }}
   pre_tasks:
-    - name: Check CEPH cluster health before upgrade
-      ansible.builtin.command: ceph health
-      register: ceph_health_pre
+    - name: Read CEPH status before upgrade
+      ansible.builtin.command: ceph status -f json
+      register: ceph_status
       changed_when: false
       failed_when: false
       check_mode: false
-    - name: Display CEPH status
-      ansible.builtin.debug:
-        msg: "CEPH status: {{ ceph_health_pre.stdout }}"
-    # The recovery wait below accepts only HEALTH_OK or HEALTH_WARN. Starting
-    # from HEALTH_ERR (or an unreadable status) would reboot a node and then
-    # time out with noout set, so stop before touching this node.
+    # Starting from HEALTH_ERR (or an unreadable status) would reboot a node
+    # and then time out with noout set, so stop before touching this node.
     - name: Fail if CEPH health is HEALTH_ERR or unreadable
       ansible.builtin.fail:
         msg: >-
           CEPH health is not upgradable
-          (rc={{ ceph_health_pre.rc | default('none') }}:
-          {{ ceph_health_pre.stdout or ceph_health_pre.stderr or ceph_health_pre.msg | default('no output') }}).
+          (rc={{ ceph_status.rc | default('none') }}:
+          {{ ceph_json.health.status if ceph_status.rc == 0
+             else (ceph_status.stderr or ceph_status.msg | default('no output')) }}).
           Resolve it before running the rolling upgrade.
       when: >-
-        ceph_health_pre.rc != 0
-        or ('HEALTH_OK' not in ceph_health_pre.stdout and 'HEALTH_WARN' not in ceph_health_pre.stdout)
-    - name: Warn if CEPH not healthy
+        ceph_status.rc != 0
+        or ceph_json.health.status not in ['HEALTH_OK', 'HEALTH_WARN']
+    # With serial: 1 this also gates each node on the previous node's
+    # recovery, so two nodes are never down at once.
+    - name: Fail if CEPH OSDs are down or PGs are not active+clean
+      ansible.builtin.fail:
+        msg: >-
+          CEPH is not recovered: OSDs {{ ceph_osds_up }}/{{ ceph_osds_total }} up,
+          {{ ceph_osds_in }}/{{ ceph_osds_total }} in;
+          PGs {{ ceph_pgs_clean }}/{{ ceph_pgs_total }} active+clean.
+          Resolve it before running the rolling upgrade.
+      when: not ceph_recovered | bool
+    - name: Display CEPH status
       ansible.builtin.debug:
-        msg: "⚠️  WARNING: CEPH is not healthy. Proceeding with caution."
-      when: "'HEALTH_OK' not in ceph_health_pre.stdout"
+        msg: >-
+          CEPH {{ ceph_json.health.status }}
+          {{ ceph_json.health.checks | default({}) | list }};
+          OSDs {{ ceph_osds_up }}/{{ ceph_osds_total }} up;
+          PGs {{ ceph_pgs_clean }}/{{ ceph_pgs_total }} active+clean
   tasks:
     - name: Update APT cache
       ansible.builtin.apt:
@@ -67,6 +103,12 @@
         - reboot_required.stat.exists
         - auto_reboot | bool
       block:
+        - name: Read CEPH status before reboot
+          ansible.builtin.command: ceph status -f json
+          register: ceph_status_pre
+          changed_when: false
+          check_mode: false
+          delegate_to: "{{ ceph_cmd_host }}"
         - name: Set CEPH noout flag before reboot
           ansible.builtin.command: ceph osd set noout
           changed_when: true
@@ -76,13 +118,17 @@
           ansible.builtin.reboot:
             msg: "Rebooting after system upgrade"
             reboot_timeout: 300
-        - name: Wait for CEPH to recover
-          ansible.builtin.command: ceph health
-          register: ceph_health_post
-          until: "'HEALTH_OK' in ceph_health_post.stdout or 'HEALTH_WARN' in ceph_health_post.stdout"
-          retries: "{{ (ceph_health_timeout / 10) | int }}"
+        # Passes only once the node's OSDs have restarted and rejoined and every
+        # PG is active+clean again. Check mode skips the reboot, so it waits only
+        # on the counts there.
+        - name: Wait for CEPH OSDs up and PGs active+clean
+          ansible.builtin.command: ceph status -f json
+          register: ceph_status
+          until: ceph_status.rc == 0 and (ansible_check_mode or ceph_osds_restarted | bool) and ceph_recovered | bool
+          retries: "{{ (ceph_recovery_timeout | int / 10) | int }}"
           delay: 10
           changed_when: false
+          check_mode: false
           delegate_to: "{{ ceph_cmd_host }}"
       # Runs even when the reboot or recovery wait fails, so a failed run never
       # leaves noout set cluster-wide. The play still fails afterwards.
