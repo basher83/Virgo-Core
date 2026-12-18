@@ -25,8 +25,9 @@
     ceph_osds_in: "{{ ceph_json.osdmap.num_in_osds }}"
     ceph_pgs_total: "{{ ceph_json.pgmap.num_pgs }}"
     # active+clean, alone or with a scrub or snap-trim suffix only. Those run
-    # routinely on a healthy cluster; any other suffix (remapped, backfill_*,
-    # recovery_*) means data is still moving, so the PG does not count.
+    # routinely on a healthy cluster. Any other suffix does not count: data
+    # movement (remapped, backfill_*, recovery_*), errors (inconsistent,
+    # snaptrim_error) or slow reads (laggy, wait).
     ceph_pgs_clean: >-
       {{ ceph_json.pgmap.pgs_by_state
          | selectattr('state_name', 'match', '^active\+clean(\+(scrubbing|deep|snaptrim|snaptrim_wait))*$')
