@@ -33,15 +33,16 @@ matrix_cluster:
     node-b:
 INV
 
-# status <health> <osds up> <osds total> <pgs active+clean> <pgs total> [osd_up_since] [osds in]
+# status <health> <osds up> <osds total> <pgs active+clean> <pgs total> [osd_up_since] [osds in] [other state]
 # Prints `ceph status -f json` in the shape Squid returns. OSDs in defaults to
-# the total (noout keeps a rebooting node's OSDs in); unclean PGs are degraded.
+# the total (noout keeps a rebooting node's OSDs in). The PGs not in plain
+# active+clean are in [other state], by default active+undersized+degraded.
 status() {
-  local degraded=$(($5 - $4))
+  local other=$(($5 - $4))
   printf '{"health":{"status":"%s","checks":{"AUTH_INSECURE_CLIENT_KEY_TYPE":{}}},' "$1"
   printf '"osdmap":{"num_osds":%d,"num_up_osds":%d,"num_in_osds":%d,"osd_up_since":%d},' "$3" "$2" "${7:-$3}" "${6:-200}"
   printf '"pgmap":{"num_pgs":%d,"pgs_by_state":[{"state_name":"active+clean","count":%d}' "$5" "$4"
-  [ "$degraded" -gt 0 ] && printf ',{"state_name":"active+undersized+degraded","count":%d}' "$degraded"
+  [ "$other" -gt 0 ] && printf ',{"state_name":"%s","count":%d}' "${8:-active+undersized+degraded}" "$other"
   printf ']}}\n'
 }
 clean_warn=$(status HEALTH_WARN 12 12 97 97)
@@ -81,6 +82,12 @@ scenario "HEALTH_WARN with OSDs down stops before apt" "$node_down_warn" 0 \
   "status -f json" "OSDs 8/12 up, 12/12 in; PGs 0/97 active+clean" -e auto_reboot=true --check
 scenario "PGs not all clean stops before apt" "$(status HEALTH_WARN 12 12 96 97)" 0 \
   "status -f json" "12/12 in; PGs 96/97 active+clean" -e auto_reboot=true --check
+# Remapped PGs are clean on a temporary acting set but still moving data.
+scenario "active+clean+remapped stops before apt" "$(status HEALTH_WARN 12 12 96 97 200 12 active+clean+remapped)" 0 \
+  "status -f json" "12/12 in; PGs 96/97 active+clean" -e auto_reboot=true --check
+# A routine deep scrub does not block the upgrade.
+scenario "active+clean+scrubbing+deep passes the gate" "$(status HEALTH_WARN 12 12 96 97 200 12 active+clean+scrubbing+deep)" 0 \
+  "status -f json*" "PGs 97/97 active+clean" --check
 scenario "OSD out stops before apt" "$(status HEALTH_WARN 12 12 97 97 200 11)" 0 \
   "status -f json" "OSDs 12/12 up, 11/12 in" -e auto_reboot=true --check
 # The baseline for osd_up_since is read inside the reboot block, before noout.

@@ -24,9 +24,12 @@
     ceph_osds_up: "{{ ceph_json.osdmap.num_up_osds }}"
     ceph_osds_in: "{{ ceph_json.osdmap.num_in_osds }}"
     ceph_pgs_total: "{{ ceph_json.pgmap.num_pgs }}"
+    # active+clean, alone or with a scrub or snap-trim suffix only. Those run
+    # routinely on a healthy cluster; any other suffix (remapped, backfill_*,
+    # recovery_*) means data is still moving, so the PG does not count.
     ceph_pgs_clean: >-
       {{ ceph_json.pgmap.pgs_by_state
-         | selectattr('state_name', 'match', 'active\+clean(\+|$)')
+         | selectattr('state_name', 'match', '^active\+clean(\+(scrubbing|deep|snaptrim|snaptrim_wait))*$')
          | map(attribute='count') | sum }}
     # osd_up_since is when the cluster last reached all OSDs up. After a reboot
     # it must move past the value read just before the reboot (ceph_status_pre),
