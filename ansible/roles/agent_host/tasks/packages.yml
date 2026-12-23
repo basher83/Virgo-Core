@@ -1,0 +1,56 @@
+# tasks/packages.yml - System packages, from Ubuntu and from each vendor's signed repository
+- name: "packages | Install build tools"
+  ansible.builtin.apt:
+    name: "{{ agent_host_packages }}"
+    update_cache: true
+    cache_valid_time: 3600
+- name: "packages | Enable the mise repository"
+  ansible.builtin.command: extrepo enable mise
+  args:
+    creates: /etc/apt/sources.list.d/extrepo_mise.sources
+- name: "packages | Create the keyring directory"
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+- name: "packages | Download the Claude Code signing key"
+  ansible.builtin.get_url:
+    url: https://downloads.claude.ai/keys/claude-code.asc
+    dest: /etc/apt/keyrings/claude-code.asc
+    mode: "0644"
+- name: "packages | Read the key's fingerprint"
+  ansible.builtin.command: gpg --show-keys --with-colons /etc/apt/keyrings/claude-code.asc
+  register: _agent_host_claude_key
+  changed_when: false
+  check_mode: false
+- name: "packages | Check the fingerprint before trusting the key"
+  ansible.builtin.assert:
+    that:
+      - _primary == [agent_host_claude_key_fingerprint]
+    fail_msg: "The key in /etc/apt/keyrings/claude-code.asc is {{ _primary }}, not {{ agent_host_claude_key_fingerprint }}."
+    quiet: true
+  vars:
+    # The fingerprint line that follows each primary key line
+    _primary: "{{ _agent_host_claude_key.stdout | regex_findall('(?m)^pub:.*\\nfpr:+([0-9A-F]+):') }}"
+- name: "packages | Add the Claude Code repository"
+  ansible.builtin.copy:
+    content: >
+      deb [signed-by=/etc/apt/keyrings/claude-code.asc]
+      https://downloads.claude.ai/claude-code/apt/{{ agent_host_claude_channel }} {{ agent_host_claude_channel }} main
+    dest: /etc/apt/sources.list.d/claude-code.list
+    mode: "0644"
+- name: "packages | Download the Tailscale signing key"
+  ansible.builtin.get_url:
+    url: https://pkgs.tailscale.com/stable/ubuntu/noble.noarmor.gpg
+    dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+    mode: "0644"
+- name: "packages | Add the Tailscale repository"
+  ansible.builtin.copy:
+    content: |
+      deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg] https://pkgs.tailscale.com/stable/ubuntu noble main
+    dest: /etc/apt/sources.list.d/tailscale.list
+    mode: "0644"
+- name: "packages | Install mise, Claude Code and Tailscale"
+  ansible.builtin.apt:
+    name: [mise, claude-code, tailscale]
+    update_cache: true

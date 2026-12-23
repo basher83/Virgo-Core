@@ -1,0 +1,18 @@
+# tasks/clone.yml - Full clone, so the VM doesn't depend on the template afterwards
+- name: "clone | Clone template {{ proxmox_vm_template_id }} to VM {{ proxmox_vm_id }}"
+  ansible.builtin.command:
+    argv:
+      - qm
+      - clone
+      - "{{ proxmox_vm_template_id }}"
+      - "{{ proxmox_vm_id }}"
+      - --name
+      - "{{ proxmox_vm_name }}"
+      - --full
+      - "1"
+      - --storage
+      - "{{ proxmox_vm_storage }}"
+  changed_when: true
+- name: "clone | Record that this run created the VM"
+  ansible.builtin.set_fact:
+    proxmox_vm_created: "{{ not ansible_check_mode }}"

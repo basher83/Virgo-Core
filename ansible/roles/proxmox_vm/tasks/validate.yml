@@ -1,0 +1,47 @@
+# tasks/validate.yml - Stop before changing anything if the VM can't or shouldn't be built
+- name: "validate | Assert required variables are set"
+  ansible.builtin.assert:
+    that:
+      - proxmox_vm_id | string | length > 0
+      - proxmox_vm_name | length > 0
+      - proxmox_vm_template_id | string | length > 0
+      - proxmox_vm_ssh_keys | length > 0
+    fail_msg: "Set proxmox_vm_id, proxmox_vm_name, proxmox_vm_template_id and proxmox_vm_ssh_keys."
+    quiet: true
+- name: "validate | List every guest in the cluster"
+  ansible.builtin.command: pvesh get /cluster/resources --type vm --output-format json
+  register: _proxmox_vm_resources
+  changed_when: false
+  check_mode: false
+- name: "validate | Work out what is already there"
+  ansible.builtin.set_fact:
+    _proxmox_vm_match: "{{ _guests | selectattr('vmid', 'eq', proxmox_vm_id | int) | list }}"
+    _proxmox_vm_exists: "{{ _guests | selectattr('vmid', 'eq', proxmox_vm_id | int) | list | length > 0 }}"
+    _proxmox_vm_committed: >-
+      {{ (_guests | selectattr('node', 'eq', ansible_facts['hostname']) | selectattr('status', 'eq', 'running')
+          | rejectattr('vmid', 'eq', proxmox_vm_id | int) | map(attribute='maxmem') | sum / 1048576) | round | int }}
+    proxmox_vm_created: false
+    proxmox_vm_address: ""
+  vars:
+    _guests: "{{ _proxmox_vm_resources.stdout | from_json }}"
+- name: "validate | Refuse a VM ID that belongs to another guest"
+  ansible.builtin.assert:
+    that:
+      - _proxmox_vm_match[0].name == proxmox_vm_name
+      - _proxmox_vm_match[0].node == ansible_facts['hostname']
+    fail_msg: >-
+      VM ID {{ proxmox_vm_id }} is already {{ _proxmox_vm_match[0].name }} on {{ _proxmox_vm_match[0].node }}.
+      Choose another ID.
+    quiet: true
+  when: _proxmox_vm_exists
+- name: "validate | Refuse to starve the Proxmox host of memory"
+  ansible.builtin.assert:
+    that:
+      - _left | int >= proxmox_vm_host_reserve | int
+    fail_msg: >-
+      {{ inventory_hostname }} has {{ ansible_facts['memtotal_mb'] }} MiB and its other running guests can use
+      {{ _proxmox_vm_committed }} MiB. A {{ proxmox_vm_memory }} MiB VM would leave {{ _left }} MiB,
+      under the {{ proxmox_vm_host_reserve }} MiB reserve.
+    success_msg: "{{ _left }} MiB stays with the host"
+  vars:
+    _left: "{{ ansible_facts['memtotal_mb'] - _proxmox_vm_committed | int - proxmox_vm_memory | int }}"

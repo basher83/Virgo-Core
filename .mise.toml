@@ -148,6 +148,16 @@ uv run ansible-playbook -i inventory/hosts.yml \
   -e "cloud_image_url=${IMAGE_URL}"
 """
 
+[tasks."ansible:create-agent-vm"]
+description = "Create and configure a coding agent build VM on a Quantum node"
+dir = "ansible"
+run = """
+uv run ansible-galaxy role install -r requirements.yml -p ~/.ansible/roles
+uv run ansible-playbook playbooks/create-agent-vm.yml \
+  -e target_host=${NODE:-mable} \
+  ${CHECK:+--check --diff}
+"""
+
 [tasks."ansible:system-upgrade"]
 description = "Rolling system upgrade (CEPH-aware, one node at a time)"
 dir = "ansible"

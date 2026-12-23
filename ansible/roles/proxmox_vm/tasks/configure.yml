@@ -1,0 +1,89 @@
+# tasks/configure.yml - Converge settings, so a run that failed after the clone can be repeated
+- name: "configure | Read the VM config"
+  ansible.builtin.command: >-
+    pvesh get /nodes/{{ ansible_facts['hostname'] }}/qemu/{{ proxmox_vm_id }}/config --output-format json
+  register: _proxmox_vm_config
+  changed_when: false
+  check_mode: false
+- name: "configure | Apply settings that differ"
+  ansible.builtin.command:
+    argv:
+      - qm
+      - set
+      - "{{ proxmox_vm_id }}"
+      - "--{{ item.key }}"
+      - "{{ item.value }}"
+  loop: "{{ _wanted | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}={{ item.value }}"
+  when: (_proxmox_vm_config.stdout | from_json)[item.key] | default('') | string != item.value
+  changed_when: true
+  register: _proxmox_vm_set
+  vars:
+    _wanted:
+      cores: "{{ proxmox_vm_cores | string }}"
+      cpu: "{{ proxmox_vm_cpu_type }}"
+      memory: "{{ proxmox_vm_memory | string }}"
+      balloon: "0"
+      onboot: "{{ proxmox_vm_onboot | bool | ternary('1', '0') }}"
+      # The template's vendor-data creates this user too, but the user-data that
+      # Proxmox generates has its own users list. Setting both here means the
+      # login doesn't depend on how cloud-init merges the two.
+      ciuser: "{{ proxmox_vm_user }}"
+      ipconfig0: "ip=dhcp"
+- name: "configure | Set the SSH keys for first boot"
+  when: "'sshkeys' not in (_proxmox_vm_config.stdout | from_json)"
+  block:
+    - name: "configure | Write the keys where qm can read them"
+      ansible.builtin.copy:
+        content: "{{ proxmox_vm_ssh_keys | join('\n') }}\n"
+        dest: "/root/.vm-{{ proxmox_vm_id }}-keys.pub"
+        mode: "0600"
+    - name: "configure | Hand the keys to cloud-init"
+      ansible.builtin.command: "qm set {{ proxmox_vm_id }} --sshkeys /root/.vm-{{ proxmox_vm_id }}-keys.pub"
+      changed_when: true
+  always:
+    - name: "configure | Remove the temporary key file"
+      ansible.builtin.file:
+        path: "/root/.vm-{{ proxmox_vm_id }}-keys.pub"
+        state: absent
+- name: "configure | Grow the disk to {{ proxmox_vm_disk_gb }} GiB"
+  ansible.builtin.command: "qm disk resize {{ proxmox_vm_id }} scsi0 {{ proxmox_vm_disk_gb }}G"
+  changed_when: true
+  when: (_size[0] | float) * _to_gib[_size[1]] < proxmox_vm_disk_gb | float
+  vars:
+    _size: "{{ (_proxmox_vm_config.stdout | from_json).scsi0 | regex_search('size=([0-9.]+)([MGT])', '\\1', '\\2') }}"
+    _to_gib: {M: 0.0009765625, G: 1, T: 1024}
+- name: "configure | Read the VM status"
+  ansible.builtin.command: "qm status {{ proxmox_vm_id }}"
+  register: _proxmox_vm_status
+  changed_when: false
+  check_mode: false
+- name: "configure | Say when a change needs a restart"
+  ansible.builtin.debug:
+    msg: "{{ proxmox_vm_name }} is running, so some of these changes apply only after you shut it down and start it."
+  when:
+    - _proxmox_vm_set is changed
+    - "'running' in _proxmox_vm_status.stdout"
+- name: "configure | Start the VM"
+  ansible.builtin.command: "qm start {{ proxmox_vm_id }}"
+  changed_when: true
+  when: "'running' not in _proxmox_vm_status.stdout"
+- name: "configure | Wait for the guest agent to report an address"
+  ansible.builtin.command: "qm guest cmd {{ proxmox_vm_id }} network-get-interfaces"
+  register: _proxmox_vm_interfaces
+  changed_when: false
+  retries: "{{ proxmox_vm_address_retries }}"
+  delay: 10
+  until:
+    - _proxmox_vm_interfaces.rc == 0
+    - _proxmox_vm_interfaces.stdout is search('"ip-address"\s*:\s*"(?!127\.)[0-9]+\.')
+  when: not ansible_check_mode
+- name: "configure | Record the address"
+  ansible.builtin.set_fact:
+    # Ethernet only: Docker and Tailscale add addresses of their own later
+    proxmox_vm_address: >-
+      {{ _proxmox_vm_interfaces.stdout | from_json | selectattr('name', 'match', '^e')
+         | map(attribute='ip-addresses', default=[]) | flatten
+         | selectattr('ip-address-type', 'eq', 'ipv4') | map(attribute='ip-address') | first }}
+  when: not ansible_check_mode

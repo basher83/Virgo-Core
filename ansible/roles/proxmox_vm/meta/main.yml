@@ -1,0 +1,16 @@
+# meta/main.yml - Role metadata for proxmox_vm
+galaxy_info:
+  role_name: proxmox_vm
+  author: basher83
+  description: Clone a VM from a cloud-init template on the same Proxmox node and converge its settings.
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+  galaxy_tags:
+    - proxmox
+    - virtualization
+dependencies: []

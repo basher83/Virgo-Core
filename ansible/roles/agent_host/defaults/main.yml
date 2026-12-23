@@ -1,0 +1,54 @@
+# defaults/main.yml - Default variables for agent_host role
+# Purpose: Turn an Ubuntu 24.04 VM into a host for coding agents that run builds
+
+# Unprivileged login that owns the repositories and runs the agents
+agent_host_user: agent
+# Public keys allowed to log in as that user. Empty copies the Ansible user's keys.
+agent_host_ssh_keys: []
+
+# Compilers and tools from Ubuntu. Language toolchains come from each repository's mise.toml.
+agent_host_packages:
+  - build-essential
+  - cmake
+  - pkg-config
+  - libssl-dev
+  - git
+  - gh
+  - jq
+  - ripgrep
+  - tmux
+  - unzip
+  - python3-venv
+  - curl
+  - gnupg
+  - extrepo
+
+# Tools installed for the agent user through mise, whatever repository it works in
+agent_host_mise_tools:
+  codex: latest
+  kubectl: latest
+
+# Claude Code apt channel: stable (about a week behind) or latest
+agent_host_claude_channel: stable
+# Release signing key published at https://code.claude.com/docs/en/setup
+agent_host_claude_key_fingerprint: 31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE
+
+# Full builds allowed at once through the build-slot command (see README.md)
+agent_host_build_slots: 3
+# Sessions each Remote Control server accepts
+agent_host_remote_control_capacity: 5
+
+# Tailscale. The auth key is read only while the VM isn't joined yet.
+agent_host_tailscale_auth_key: "{{ lookup('ansible.builtin.env', 'TAILSCALE_AUTH_KEY') }}"
+agent_host_tailscale_ssh: true
+
+# Phoenix tracing for Claude Code and Codex. Empty endpoint skips it.
+agent_host_phoenix_endpoint: ""
+agent_host_tracing_version: v0.1.3
+# Send prompt text, tool commands and tool output, not only timings and token counts
+agent_host_tracing_content: false
+
+# GitHub token for the agent user: a fine-grained token limited to the build
+# repositories. Name of an Infisical secret; empty skips it.
+agent_host_github_token_secret: ""
+agent_host_github_token_path: /quantum

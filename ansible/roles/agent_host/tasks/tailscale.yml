@@ -1,0 +1,28 @@
+# tasks/tailscale.yml - Join once, with a one-off key that carries the VM's tag
+- name: "tailscale | Read the connection state"
+  ansible.builtin.command: tailscale status --json
+  register: _agent_host_tailscale
+  changed_when: false
+  failed_when: false
+  check_mode: false
+- name: "tailscale | Join the tailnet"
+  ansible.builtin.command:
+    argv:
+      - tailscale
+      - up
+      - "--auth-key={{ agent_host_tailscale_auth_key }}"
+      - "--ssh={{ agent_host_tailscale_ssh | bool | lower }}"
+  changed_when: true
+  no_log: true
+  when:
+    - _state != 'Running'
+    - agent_host_tailscale_auth_key | length > 0
+  vars: &state
+    _state: "{{ (_agent_host_tailscale.stdout | default('{}', true) | from_json).BackendState | default('NoState') }}"
+- name: "tailscale | Say when the VM isn't joined"
+  ansible.builtin.debug:
+    msg: "Not on the tailnet yet. Set TAILSCALE_AUTH_KEY and run the playbook again."
+  when:
+    - _state != 'Running'
+    - agent_host_tailscale_auth_key | length == 0
+  vars: *state

@@ -1,0 +1,36 @@
+# tasks/tracing.yml - Arize coding-harness-tracing, one Phoenix project per agent
+# The installer's own first download only accepts branches, so a pinned tag has to be cloned here.
+- name: "tracing | Clone the pinned release"
+  ansible.builtin.command:
+    argv:
+      - git
+      - clone
+      - --quiet
+      - --depth=1
+      - "--branch={{ agent_host_tracing_version }}"
+      - https://github.com/Arize-ai/coding-harness-tracing.git
+      - "{{ _agent_host_account.home }}/.arize/harness"
+    creates: "{{ _agent_host_account.home }}/.arize/harness/.git"
+  become: true
+  become_user: "{{ agent_host_user }}"
+- name: "tracing | Register Claude Code and Codex"
+  ansible.builtin.shell:
+    cmd: >-
+      .arize/harness/install.sh {{ item }} --branch {{ agent_host_tracing_version }} --non-interactive
+      && touch {{ _stamp }}
+    creates: "{{ _agent_host_account.home }}/{{ _stamp }}"
+    chdir: "{{ _agent_host_account.home }}"
+  environment:
+    ARIZE_BACKEND: phoenix
+    PHOENIX_ENDPOINT: "{{ agent_host_phoenix_endpoint }}"
+    ARIZE_LOG_PROMPTS: "{{ _content }}"
+    ARIZE_LOG_TOOL_DETAILS: "{{ _content }}"
+    ARIZE_LOG_TOOL_CONTENT: "{{ _content }}"
+  become: true
+  become_user: "{{ agent_host_user }}"
+  loop: [claude, codex]
+  vars:
+    _content: "{{ agent_host_tracing_content | bool | lower }}"
+    # A new version, endpoint or content setting registers again
+    _stamp: >-
+      .arize/{{ item }}-{{ (agent_host_tracing_version ~ agent_host_phoenix_endpoint ~ _content) | hash('sha256') }}

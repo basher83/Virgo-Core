@@ -1,0 +1,41 @@
+# tasks/tools.yml - Per-user tools, build limit and Remote Control service
+- name: "tools | Create the agent user's directories"
+  ansible.builtin.file:
+    path: "{{ _agent_host_account.home }}/{{ item }}"
+    state: directory
+    owner: "{{ agent_host_user }}"
+    group: "{{ agent_host_user }}"
+    mode: "0755"
+  loop: [repos, .config, .config/mise, .config/systemd, .config/systemd/user]
+- name: "tools | Choose the global mise tools"
+  ansible.builtin.template:
+    src: mise.toml.j2
+    dest: "{{ _agent_host_account.home }}/.config/mise/config.toml"
+    owner: "{{ agent_host_user }}"
+    group: "{{ agent_host_user }}"
+    mode: "0644"
+- name: "tools | Put mise tools on the PATH of every login shell"
+  ansible.builtin.lineinfile:
+    path: "{{ _agent_host_account.home }}/.profile"
+    line: 'export PATH="$HOME/.local/share/mise/shims:$PATH"'
+- name: "tools | Install them"
+  ansible.builtin.command:
+    cmd: mise install --yes
+    chdir: "{{ _agent_host_account.home }}"
+  become: true
+  become_user: "{{ agent_host_user }}"
+  register: _agent_host_mise
+  changed_when: "'installed' in _agent_host_mise.stderr and 'all tools are installed' not in _agent_host_mise.stderr"
+- name: "tools | Install the build-slot command"
+  ansible.builtin.template:
+    src: build-slot.j2
+    dest: /usr/local/bin/build-slot
+    mode: "0755"
+# Installed but not enabled: it needs a claude.ai login and a trusted repository first
+- name: "tools | Install the Remote Control service"
+  ansible.builtin.template:
+    src: claude-remote-control@.service.j2
+    dest: "{{ _agent_host_account.home }}/.config/systemd/user/claude-remote-control@.service"
+    owner: "{{ agent_host_user }}"
+    group: "{{ agent_host_user }}"
+    mode: "0644"

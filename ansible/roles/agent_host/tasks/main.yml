@@ -1,0 +1,15 @@
+# tasks/main.yml - Main task orchestration for agent_host role
+- name: "agent_host | Create the agent user"
+  ansible.builtin.include_tasks: user.yml
+- name: "agent_host | Install packages and agents"
+  ansible.builtin.include_tasks: packages.yml
+- name: "agent_host | Set up the agent user's tools"
+  ansible.builtin.include_tasks: tools.yml
+- name: "agent_host | Join the tailnet"
+  ansible.builtin.include_tasks: tailscale.yml
+- name: "agent_host | Sign in to GitHub"
+  ansible.builtin.include_tasks: github.yml
+  when: agent_host_github_token_secret | length > 0
+- name: "agent_host | Trace sessions to Phoenix"
+  ansible.builtin.include_tasks: tracing.yml
+  when: agent_host_phoenix_endpoint | length > 0
