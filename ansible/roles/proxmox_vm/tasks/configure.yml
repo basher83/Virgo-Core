@@ -5,6 +5,11 @@
   register: _proxmox_vm_config
   changed_when: false
   check_mode: false
+- name: "configure | Read the VM status"
+  ansible.builtin.command: "qm status {{ proxmox_vm_id }}"
+  register: _proxmox_vm_status
+  changed_when: false
+  check_mode: false
 - name: "configure | Apply settings that differ"
   ansible.builtin.command:
     argv:
@@ -31,8 +36,14 @@
       # login doesn't depend on how cloud-init merges the two.
       ciuser: "{{ proxmox_vm_user }}"
       ipconfig0: "ip=dhcp"
+# Not on a running VM: new cloud-init keys would repeat the whole first boot at its next start
 - name: "configure | Set the SSH keys for first boot"
-  when: "'sshkeys' not in (_proxmox_vm_config.stdout | from_json)"
+  when:
+    - "'running' not in _proxmox_vm_status.stdout"
+    - _keys | symmetric_difference(proxmox_vm_ssh_keys) | length > 0
+  vars:
+    _keys: >-
+      {{ (_proxmox_vm_config.stdout | from_json).sshkeys | default('') | urldecode | split('\n') | select | list }}
   block:
     - name: "configure | Write the keys where qm can read them"
       ansible.builtin.copy:
@@ -54,11 +65,6 @@
   vars:
     _size: "{{ (_proxmox_vm_config.stdout | from_json).scsi0 | regex_search('size=([0-9.]+)([MGT])', '\\1', '\\2') }}"
     _to_gib: {M: 0.0009765625, G: 1, T: 1024}
-- name: "configure | Read the VM status"
-  ansible.builtin.command: "qm status {{ proxmox_vm_id }}"
-  register: _proxmox_vm_status
-  changed_when: false
-  check_mode: false
 - name: "configure | Say when a change needs a restart"
   ansible.builtin.debug:
     msg: "{{ proxmox_vm_name }} is running, so some of these changes apply only after you shut it down and start it."
@@ -69,21 +75,19 @@
   ansible.builtin.command: "qm start {{ proxmox_vm_id }}"
   changed_when: true
   when: "'running' not in _proxmox_vm_status.stdout"
+# In check mode, only a VM that is already running can answer
 - name: "configure | Wait for the guest agent to report an address"
   ansible.builtin.command: "qm guest cmd {{ proxmox_vm_id }} network-get-interfaces"
   register: _proxmox_vm_interfaces
   changed_when: false
+  check_mode: false
   retries: "{{ proxmox_vm_address_retries }}"
   delay: 10
   until:
     - _proxmox_vm_interfaces.rc == 0
-    - _proxmox_vm_interfaces.stdout is search('"ip-address"\s*:\s*"(?!127\.)[0-9]+\.')
-  when: not ansible_check_mode
+    - _proxmox_vm_ipv4 | length > 0
+  when: not ansible_check_mode or 'running' in _proxmox_vm_status.stdout
 - name: "configure | Record the address"
   ansible.builtin.set_fact:
-    # Ethernet only: Docker and Tailscale add addresses of their own later
-    proxmox_vm_address: >-
-      {{ _proxmox_vm_interfaces.stdout | from_json | selectattr('name', 'match', '^e')
-         | map(attribute='ip-addresses', default=[]) | flatten
-         | selectattr('ip-address-type', 'eq', 'ipv4') | map(attribute='ip-address') | first }}
-  when: not ansible_check_mode
+    proxmox_vm_address: "{{ _proxmox_vm_ipv4 | first }}"
+  when: _proxmox_vm_interfaces is not skipped

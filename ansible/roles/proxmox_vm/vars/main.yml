@@ -1,0 +1,6 @@
+# vars/main.yml - Shared by the wait for an address and the task that records it
+# Ethernet only: Docker and Tailscale add addresses of their own later
+_proxmox_vm_ipv4: >-
+  {{ _proxmox_vm_interfaces.stdout | from_json | selectattr('name', 'match', '^e')
+     | map(attribute='ip-addresses', default=[]) | flatten
+     | selectattr('ip-address-type', 'eq', 'ipv4') | map(attribute='ip-address') | list }}

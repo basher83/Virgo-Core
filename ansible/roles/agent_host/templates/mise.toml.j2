@@ -1,5 +1,5 @@
 # Managed by Ansible - agent_host role
 [tools]
 {% for tool, version in agent_host_mise_tools.items() %}
-{{ tool }} = "{{ version }}"
+{{ tool | to_json }} = {{ version | to_json }}
 {% endfor %}

@@ -95,9 +95,12 @@
         name: "{{ proxmox_vm_name }}"
         groups: agent_vms
         ansible_host: "{{ proxmox_vm_address }}"
-        agent_vm_first_boot: "{{ proxmox_vm_created }}"
       changed_when: false
       when: proxmox_vm_address | length > 0
+    - name: Say when the guest can't be checked yet
+      ansible.builtin.debug:
+        msg: "{{ proxmox_vm_name }} isn't running, so this dry run stops at the VM and skips the guest."
+      when: proxmox_vm_address | length == 0
 
 - name: Configure the agent VM
   hosts: agent_vms
@@ -107,18 +110,21 @@
     - name: Wait for SSH
       ansible.builtin.wait_for_connection:
         timeout: 600
-    # Cloud-init upgrades packages and reboots at the end of the first boot
-    - name: Let the first boot finish
-      ansible.builtin.command: cloud-init status --wait
+    # Cloud-init upgrades packages and reboots at the end of the first boot. This runs
+    # every time, because an earlier run may have stopped before that reboot.
+    - name: Let cloud-init finish and count the boots so far
+      ansible.builtin.shell: |
+        cloud-init status --wait >/dev/null
+        journalctl --list-boots --quiet | wc -l
+      register: _agent_vm_boots
       changed_when: false
-      failed_when: false
+      check_mode: false
       ignore_unreachable: true
-      when: agent_vm_first_boot | bool
-    - name: Wait out the reboot
+    - name: Wait out the first-boot reboot
       ansible.builtin.wait_for_connection:
         delay: 45
         timeout: 600
-      when: agent_vm_first_boot | bool
+      when: _agent_vm_boots is unreachable or _agent_vm_boots.stdout | int < 2
     - name: Gather facts
       ansible.builtin.setup:
   roles:

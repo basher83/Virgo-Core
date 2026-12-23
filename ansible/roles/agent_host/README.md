@@ -39,6 +39,9 @@ says so before it creates anything.
 - Optional: set `agent_host_phoenix_endpoint` to trace sessions. Prompt text and tool output stay out of the traces
   unless `agent_host_tracing_content` is true.
 
+A dry run (`--check`) covers the guest only after one real run has finished. Before that it checks the VM and says
+where it stopped.
+
 ## After the first run
 
 These steps need a person, as the `agent` user:

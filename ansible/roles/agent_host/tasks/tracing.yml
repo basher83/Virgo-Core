@@ -15,22 +15,42 @@
   become_user: "{{ agent_host_user }}"
 - name: "tracing | Register Claude Code and Codex"
   ansible.builtin.shell:
-    cmd: >-
+    cmd: |
+      set -e
+      [ "$(cat "$MARKER" 2>/dev/null)" = "$WANTED" ] && exit 0
       .arize/harness/install.sh {{ item }} --branch {{ agent_host_tracing_version }} --non-interactive
-      && touch {{ _stamp }}
-    creates: "{{ _agent_host_account.home }}/{{ _stamp }}"
+      printf '%s\n' "$WANTED" > "$MARKER"
+      echo registered-{{ item }}
     chdir: "{{ _agent_host_account.home }}"
   environment:
     ARIZE_BACKEND: phoenix
     PHOENIX_ENDPOINT: "{{ agent_host_phoenix_endpoint }}"
-    ARIZE_LOG_PROMPTS: "{{ _content }}"
-    ARIZE_LOG_TOOL_DETAILS: "{{ _content }}"
-    ARIZE_LOG_TOOL_CONTENT: "{{ _content }}"
+    # What each agent is registered with now, written only after its installer succeeds
+    MARKER: ".arize/registered-{{ item }}"
+    WANTED: "{{ agent_host_tracing_version }} {{ agent_host_phoenix_endpoint }}"
   become: true
   become_user: "{{ agent_host_user }}"
+  register: _agent_host_registered
+  changed_when: "'registered-' ~ item in _agent_host_registered.stdout"
   loop: [claude, codex]
+# The installer keeps an existing logging block, so turning content off has to be done here
+- name: "tracing | Read the tracing config"
+  ansible.builtin.slurp:
+    src: "{{ _agent_host_account.home }}/.arize/harness/config.json"
+  register: _agent_host_tracing_config
+  when: not ansible_check_mode
+- name: "tracing | Set what the traces may contain"
+  ansible.builtin.copy:
+    content: "{{ _config | combine({'logging': _logging}, recursive=True) | to_nice_json(indent=2) }}\n"
+    dest: "{{ _agent_host_account.home }}/.arize/harness/config.json"
+    owner: "{{ agent_host_user }}"
+    group: "{{ agent_host_user }}"
+    mode: "0600"
+  no_log: true
+  when:
+    - not ansible_check_mode
+    - _config.logging | default({}) | combine(_logging) != _config.logging | default({})
   vars:
-    _content: "{{ agent_host_tracing_content | bool | lower }}"
-    # A new version, endpoint or content setting registers again
-    _stamp: >-
-      .arize/{{ item }}-{{ (agent_host_tracing_version ~ agent_host_phoenix_endpoint ~ _content) | hash('sha256') }}
+    _config: "{{ _agent_host_tracing_config.content | b64decode | from_json }}"
+    _content: "{{ agent_host_tracing_content | bool }}"
+    _logging: "{{ {'prompts': _content, 'tool_details': _content, 'tool_content': _content} }}"

@@ -19,6 +19,19 @@
     - agent_host_tailscale_auth_key | length > 0
   vars: &state
     _state: "{{ (_agent_host_tailscale.stdout | default('{}', true) | from_json).BackendState | default('NoState') }}"
+- name: "tailscale | Read the node's preferences"
+  ansible.builtin.command: tailscale debug prefs
+  register: _agent_host_tailscale_prefs
+  changed_when: false
+  check_mode: false
+  when: _state == 'Running'
+  vars: *state
+- name: "tailscale | Match the SSH setting on a node that had joined"
+  ansible.builtin.command: "tailscale set --ssh={{ agent_host_tailscale_ssh | bool | lower }}"
+  changed_when: true
+  when:
+    - _agent_host_tailscale_prefs is not skipped
+    - (_agent_host_tailscale_prefs.stdout | from_json).RunSSH | bool != agent_host_tailscale_ssh | bool
 - name: "tailscale | Say when the VM isn't joined"
   ansible.builtin.debug:
     msg: "Not on the tailnet yet. Set TAILSCALE_AUTH_KEY and run the playbook again."
