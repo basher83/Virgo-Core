@@ -111,6 +111,13 @@
     _agent_vm_reboot_due: >-
       [ "$(stat -c %Y {{ _agent_vm_reboot_mark }} 2>/dev/null || echo 0)" -ge
       "$(awk '$1 == "btime" { print $2 }' /proc/stat)" ]
+    # Status 1 is a crash. Status 2 only means warnings, and the VM is usable.
+    _agent_vm_cloud_init_done: |-
+      cloud-init status --wait >/dev/null
+      if [ $? -eq 1 ]; then
+        echo "Cloud-init failed on this VM. See: cloud-init status --long" >&2
+        exit 3
+      fi
   pre_tasks:
     - name: Wait for SSH
       ansible.builtin.wait_for_connection:
@@ -120,13 +127,13 @@
     # still to come. Checked every time, because an earlier run may have stopped early.
     - name: Let cloud-init finish, and stay connected until its reboot if one is due
       ansible.builtin.shell: |
-        cloud-init status --wait >/dev/null
+        {{ _agent_vm_cloud_init_done }}
         {{ _agent_vm_reboot_due }} || exit 0
         sleep 120
         exit 1
       register: _agent_vm_first_boot
       changed_when: false
-      failed_when: false
+      failed_when: _agent_vm_first_boot.rc | default(0) == 3
       check_mode: false
       ignore_unreachable: true
     - name: Confirm the reboot
@@ -139,7 +146,7 @@
           check_mode: false
         - name: Check that it started again after the mark
           ansible.builtin.shell: |
-            cloud-init status --wait >/dev/null
+            {{ _agent_vm_cloud_init_done }}
             if {{ _agent_vm_reboot_due }}; then
               echo "Cloud-init asked for a reboot that has not happened. Restart the VM and run this again." >&2
               exit 1
