@@ -106,25 +106,46 @@
   hosts: agent_vms
   become: true
   gather_facts: false
+  vars:
+    _agent_vm_reboot_mark: /var/lib/cloud/instance/sem/config_power_state_change
+    _agent_vm_reboot_due: >-
+      [ "$(stat -c %Y {{ _agent_vm_reboot_mark }} 2>/dev/null || echo 0)" -ge
+      "$(awk '$1 == "btime" { print $2 }' /proc/stat)" ]
   pre_tasks:
     - name: Wait for SSH
       ansible.builtin.wait_for_connection:
         timeout: 600
-    # Cloud-init upgrades packages and reboots at the end of the first boot. This runs
-    # every time, because an earlier run may have stopped before that reboot.
-    - name: Let cloud-init finish and count the boots so far
+    # Cloud-init upgrades packages and asks for a reboot at the end of the first boot. It
+    # marks that step as done just before, so a mark from this boot means the reboot is
+    # still to come. Checked every time, because an earlier run may have stopped early.
+    - name: Let cloud-init finish, and stay connected until its reboot if one is due
       ansible.builtin.shell: |
         cloud-init status --wait >/dev/null
-        journalctl --list-boots --quiet | wc -l
-      register: _agent_vm_boots
+        {{ _agent_vm_reboot_due }} || exit 0
+        sleep 120
+        exit 1
+      register: _agent_vm_first_boot
       changed_when: false
+      failed_when: false
       check_mode: false
       ignore_unreachable: true
-    - name: Wait out the first-boot reboot
-      ansible.builtin.wait_for_connection:
-        delay: 45
-        timeout: 600
-      when: _agent_vm_boots is unreachable or _agent_vm_boots.stdout | int < 2
+    - name: Confirm the reboot
+      when: _agent_vm_first_boot is unreachable or _agent_vm_first_boot.rc != 0
+      block:
+        - name: Wait for the VM to come back
+          ansible.builtin.wait_for_connection:
+            delay: 20
+            timeout: 600
+          check_mode: false
+        - name: Check that it started again after the mark
+          ansible.builtin.shell: |
+            cloud-init status --wait >/dev/null
+            if {{ _agent_vm_reboot_due }}; then
+              echo "Cloud-init asked for a reboot that has not happened. Restart the VM and run this again." >&2
+              exit 1
+            fi
+          changed_when: false
+          check_mode: false
     - name: Gather facts
       ansible.builtin.setup:
   roles:
