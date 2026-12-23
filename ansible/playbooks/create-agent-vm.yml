@@ -111,7 +111,7 @@
     _agent_vm_reboot_due: >-
       [ "$(stat -c %Y {{ _agent_vm_reboot_mark }} 2>/dev/null || echo 0)" -ge
       "$(awk '$1 == "btime" { print $2 }' /proc/stat)" ]
-    # Status 1 is a crash. Status 2 only means warnings, and the VM is usable.
+    # Status 1 is a crash. Status 2 is a finished boot with errors it recovered from, reported below.
     _agent_vm_cloud_init_done: |-
       cloud-init status --wait >/dev/null
       if [ $? -eq 1 ]; then
@@ -153,6 +153,16 @@
             fi
           changed_when: false
           check_mode: false
+    - name: Read cloud-init's final status
+      ansible.builtin.command: cloud-init status --long
+      register: _agent_vm_cloud_init
+      changed_when: false
+      failed_when: false
+      check_mode: false
+    - name: Show the errors that cloud-init recovered from
+      ansible.builtin.debug:
+        msg: "{{ _agent_vm_cloud_init.stdout_lines }}"
+      when: _agent_vm_cloud_init.rc == 2
     - name: Gather facts
       ansible.builtin.setup:
   roles:
