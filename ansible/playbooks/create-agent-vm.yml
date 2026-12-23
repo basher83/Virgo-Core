@@ -67,19 +67,15 @@
           not a template on this node.
         quiet: true
       when: _agent_vm_template | length > 0
-    - name: Check for the Ubuntu cloud image
-      ansible.builtin.stat:
-        path: &image /var/lib/vz/template/iso/ubuntu-24.04-server-cloudimg-amd64.img
-      register: _agent_vm_image
-    - name: Download the Ubuntu cloud image
+    # With a checksum, get_url downloads only when the image is missing or doesn't match
+    # Ubuntu's current release, so a stale copy is replaced before the template is built.
+    - name: Get Ubuntu's current cloud image
       ansible.builtin.get_url:
         url: https://cloud-images.ubuntu.com/releases/24.04/release/ubuntu-24.04-server-cloudimg-amd64.img
         checksum: sha256:https://cloud-images.ubuntu.com/releases/24.04/release/SHA256SUMS
-        dest: *image
+        dest: /var/lib/vz/template/iso/ubuntu-24.04-server-cloudimg-amd64.img
         mode: "0644"
-      when:
-        - _agent_vm_template | length == 0
-        - not _agent_vm_image.stat.exists
+      when: _agent_vm_template | length == 0
   tasks:
     - name: Build the template once per node
       ansible.builtin.include_role:
