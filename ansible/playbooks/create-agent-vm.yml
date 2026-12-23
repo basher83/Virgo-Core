@@ -168,6 +168,4 @@
   roles:
     - role: agent_host
     - role: geerlingguy.docker
-      vars:
-        docker_users: ["{{ agent_host_user }}"]
       tags: [docker]

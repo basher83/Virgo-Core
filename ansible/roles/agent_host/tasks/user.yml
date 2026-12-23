@@ -1,9 +1,16 @@
 # tasks/user.yml - Unprivileged user for the agents
+# Before lingering starts the user's service manager, which keeps the groups it started with
+- name: "user | Create the docker group ahead of Docker"
+  ansible.builtin.group:
+    name: docker
+    system: true
 - name: "user | Create {{ agent_host_user }}"
   ansible.builtin.user:
     name: "{{ agent_host_user }}"
     shell: /bin/bash
     create_home: true
+    groups: docker
+    append: true
   register: _agent_host_account
 - name: "user | Read the Ansible user's authorized keys"
   ansible.builtin.slurp:

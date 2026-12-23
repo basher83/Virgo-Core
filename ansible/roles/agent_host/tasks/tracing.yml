@@ -34,11 +34,16 @@
   changed_when: "'registered-' ~ item in _agent_host_registered.stdout"
   loop: [claude, codex]
 # The installer keeps an existing logging block, so turning content off has to be done here
+- name: "tracing | Look for the tracing config"
+  ansible.builtin.stat:
+    path: "{{ _agent_host_account.home }}/.arize/harness/config.json"
+  register: _agent_host_tracing_file
 - name: "tracing | Read the tracing config"
   ansible.builtin.slurp:
     src: "{{ _agent_host_account.home }}/.arize/harness/config.json"
   register: _agent_host_tracing_config
-  when: not ansible_check_mode
+  no_log: true
+  when: _agent_host_tracing_file.stat.exists or not ansible_check_mode
 - name: "tracing | Set what the traces may contain"
   ansible.builtin.copy:
     content: "{{ _config | combine({'logging': _logging}, recursive=True) | to_nice_json(indent=2) }}\n"
@@ -48,7 +53,7 @@
     mode: "0600"
   no_log: true
   when:
-    - not ansible_check_mode
+    - _agent_host_tracing_config is not skipped
     - _config.logging | default({}) | combine(_logging) != _config.logging | default({})
   vars:
     _config: "{{ _agent_host_tracing_config.content | b64decode | from_json }}"
