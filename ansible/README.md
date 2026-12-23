@@ -60,6 +60,8 @@ All roles are production-ready with comprehensive documentation and zero ansible
 | `proxmox_repository` | APT repositories for Proxmox and CEPH | [README](roles/proxmox_repository/README.md) |
 | `proxmox_cluster` | Cluster formation, Corosync, SSH key distribution | [README](roles/proxmox_cluster/README.md) |
 | `proxmox_ceph` | CEPH monitors, managers, OSDs, and pools | [README](roles/proxmox_ceph/README.md) |
+| `proxmox_vm` | Clone a VM from a template and keep its settings | [README](roles/proxmox_vm/README.md) |
+| `agent_host` | Build tools, Claude Code, Codex and tracing on an Ubuntu VM | [README](roles/agent_host/README.md) |
 
 ## Available Playbooks
 
@@ -72,6 +74,7 @@ Playbooks orchestrate roles to accomplish specific tasks:
 | `create-admin-user.yml` | Create administrative user with SSH and sudo |
 | `configure-network.yml` | Configure network bridges and VLANs |
 | `install-docker.yml` | Install Docker on Proxmox nodes |
+| `create-agent-vm.yml` | Create and configure a coding agent build VM on a Quantum node |
 | `proxmox-build-template.yml` | Build VM template from cloud image |
 | `test-roles.yml` | Comprehensive role testing with tag-based selection |
 

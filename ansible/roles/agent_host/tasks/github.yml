@@ -1,0 +1,30 @@
+# tasks/github.yml - Give the agent user its own limited GitHub token
+- name: "github | Read the token from Infisical"
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/../tasks/infisical-secret-lookup.yml"
+  vars:
+    secret_name: "{{ agent_host_github_token_secret }}"
+    secret_var_name: _agent_host_github_token
+    infisical_path: "{{ agent_host_github_token_path }}"
+- name: "github | Read the token in use"
+  ansible.builtin.command: gh auth token --hostname github.com
+  become: true
+  become_user: "{{ agent_host_user }}"
+  register: _agent_host_github_current
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  no_log: true
+- name: "github | Sign in"
+  ansible.builtin.command:
+    cmd: gh auth login --hostname github.com --git-protocol https --with-token --insecure-storage
+    stdin: "{{ _agent_host_github_token }}"
+  become: true
+  become_user: "{{ agent_host_user }}"
+  changed_when: true
+  no_log: true
+  when: _agent_host_github_current.stdout | default('') | trim != _agent_host_github_token
+- name: "github | Use the token for git over HTTPS"
+  ansible.builtin.command: gh auth setup-git --hostname github.com
+  become: true
+  become_user: "{{ agent_host_user }}"
+  changed_when: false

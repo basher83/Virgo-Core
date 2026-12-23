@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Managed by Ansible - agent_host role
+# Run a command in one of a few build slots, waiting while all are taken.
+# Usage: build-slot mise run ci
+set -euo pipefail
+slots="${BUILD_SLOTS:-{{ agent_host_build_slots }}}"
+dir="$HOME/.cache/build-slot"
+mkdir -p "$dir"
+told=""
+while :; do
+  for ((i = 1; i <= slots; i++)); do
+    exec {lock}>"$dir/$i"
+    if flock --nonblock "$lock"; then
+      # The command doesn't inherit the lock, so a daemon it leaves behind can't hold the slot
+      status=0
+      "$@" {lock}>&- || status=$?
+      exit "$status"
+    fi
+    exec {lock}>&-
+  done
+  [[ -n "$told" ]] || echo "build-slot: all $slots slots are busy, waiting" >&2
+  told=1
+  sleep 2
+done

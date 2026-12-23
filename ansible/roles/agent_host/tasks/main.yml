@@ -1,0 +1,36 @@
+# tasks/main.yml - Main task orchestration for agent_host role
+# Most tasks build on files that an earlier one creates, so a dry run needs one finished real run
+- name: "agent_host | Look for a finished run"
+  ansible.builtin.stat:
+    path: &finished /var/lib/agent-host-configured
+  register: _agent_host_finished
+  when: ansible_check_mode
+- name: "agent_host | Stop a dry run that has nothing to compare with"
+  when:
+    - ansible_check_mode
+    - not _agent_host_finished.stat.exists
+  block:
+    - name: "agent_host | Say why the dry run stops here"
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} has not been configured yet, so everything in this role would change."
+    - name: "agent_host | End the dry run for this host"
+      ansible.builtin.meta: end_host
+- name: "agent_host | Create the agent user"
+  ansible.builtin.include_tasks: user.yml
+- name: "agent_host | Install packages and agents"
+  ansible.builtin.include_tasks: packages.yml
+- name: "agent_host | Set up the agent user's tools"
+  ansible.builtin.include_tasks: tools.yml
+- name: "agent_host | Join the tailnet"
+  ansible.builtin.include_tasks: tailscale.yml
+- name: "agent_host | Sign in to GitHub"
+  ansible.builtin.include_tasks: github.yml
+  when: agent_host_github_token_secret | length > 0
+- name: "agent_host | Trace sessions to Phoenix"
+  ansible.builtin.include_tasks: tracing.yml
+  when: agent_host_phoenix_endpoint | length > 0
+- name: "agent_host | Record a finished run"
+  ansible.builtin.copy:
+    content: "Managed by Ansible - agent_host role finished here at least once\n"
+    dest: *finished
+    mode: "0644"

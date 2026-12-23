@@ -1,0 +1,10 @@
+# tasks/main.yml - Main task orchestration for proxmox_vm role
+# Sets proxmox_vm_created (bool) and proxmox_vm_address (IPv4, empty in check mode)
+- name: "proxmox_vm | Check inputs and node capacity"
+  ansible.builtin.include_tasks: validate.yml
+- name: "proxmox_vm | Clone the VM"
+  ansible.builtin.include_tasks: clone.yml
+  when: not _proxmox_vm_exists
+- name: "proxmox_vm | Converge, start and locate the VM"
+  ansible.builtin.include_tasks: configure.yml
+  when: _proxmox_vm_exists or not ansible_check_mode

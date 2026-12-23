@@ -1,0 +1,15 @@
+# meta/main.yml - Role metadata for agent_host
+galaxy_info:
+  role_name: agent_host
+  author: basher83
+  description: Configure an Ubuntu VM to run Claude Code and Codex on repositories that need builds.
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - noble
+  galaxy_tags:
+    - development
+    - agents
+dependencies: []

@@ -1,0 +1,16 @@
+# Managed by Ansible - agent_host role
+# One Remote Control server per repository in ~/repos:
+#   systemctl --user enable --now claude-remote-control@my-repo
+[Unit]
+Description=Claude Code Remote Control for %i
+
+[Service]
+WorkingDirectory=%h/repos/%i
+Environment=PATH=%h/.local/share/mise/shims:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/claude remote-control --name "%H %i" --spawn worktree --capacity {{ agent_host_remote_control_capacity }}
+# The server exits after about 10 minutes without a network
+Restart=always
+RestartSec=60
+
+[Install]
+WantedBy=default.target

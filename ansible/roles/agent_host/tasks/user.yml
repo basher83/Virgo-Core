@@ -1,0 +1,30 @@
+# tasks/user.yml - Unprivileged user for the agents
+# Before lingering starts the user's service manager, which keeps the groups it started with
+- name: "user | Create the docker group ahead of Docker"
+  ansible.builtin.group:
+    name: docker
+    system: true
+- name: "user | Create {{ agent_host_user }}"
+  ansible.builtin.user:
+    name: "{{ agent_host_user }}"
+    shell: /bin/bash
+    create_home: true
+    groups: docker
+    append: true
+  register: _agent_host_account
+- name: "user | Read the Ansible user's authorized keys"
+  ansible.builtin.slurp:
+    src: "/home/{{ ansible_user }}/.ssh/authorized_keys"
+  register: _agent_host_admin_keys
+  when: agent_host_ssh_keys | length == 0
+- name: "user | Authorize SSH keys"
+  ansible.posix.authorized_key:
+    user: "{{ agent_host_user }}"
+    key: >-
+      {{ agent_host_ssh_keys | join('\n') if agent_host_ssh_keys | length > 0
+         else _agent_host_admin_keys.content | b64decode }}
+# User services, such as Remote Control, keep running with nobody logged in
+- name: "user | Enable lingering"
+  ansible.builtin.command: "loginctl enable-linger {{ agent_host_user }}"
+  args:
+    creates: "/var/lib/systemd/linger/{{ agent_host_user }}"

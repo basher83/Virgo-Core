@@ -1,0 +1,171 @@
+# Playbook: Create and configure a coding agent build VM on the Quantum cluster
+# Purpose: Clone an Ubuntu 24.04 VM on one node, then install the build tools,
+#          Claude Code, Codex, Docker, Tailscale and (optionally) tracing on it.
+#          Safe to repeat: an existing VM is kept and only drift is corrected.
+# Sizing:  see roles/agent_host/README.md
+#
+# Usage (from ansible/):
+#   uv run ansible-galaxy role install -r requirements.yml -p ~/.ansible/roles
+#   uv run ansible-playbook playbooks/create-agent-vm.yml --check
+#   uv run ansible-playbook playbooks/create-agent-vm.yml
+#   uv run ansible-playbook playbooks/create-agent-vm.yml -e target_host=lloyd
+# Pick the node with target_host. --limit would skip the second play.
+#
+# Environment:
+#   INFISICAL_UNIVERSAL_AUTH_CLIENT_ID/SECRET  required, for the SSH public key
+#   TAILSCALE_AUTH_KEY                         one-off, pre-approved, tagged; needed until the VM has joined
+- name: Create the agent VM
+  hosts: "{{ target_host | default('mable') }}"
+  become: true
+  gather_facts: true
+  vars:
+    # IDs follow the node, because VM IDs are cluster-wide and local-lvm
+    # templates can't be cloned from one node to another.
+    proxmox_template_id: "{{ 9100 + node_id }}"
+    proxmox_template_name: "ubuntu-2404-{{ inventory_hostname }}"
+    proxmox_template_dns: "192.168.30.1 1.1.1.1"
+    proxmox_template_ssh_keys: >-
+      {{ _agent_vm_public_keys.splitlines() | map('trim') | select('match', '^ssh-') | list }}
+
+    proxmox_vm_id: "{{ 1100 + node_id }}"
+    proxmox_vm_name: "agent-{{ inventory_hostname }}"
+    proxmox_vm_template_id: "{{ proxmox_template_id }}"
+    proxmox_vm_ssh_keys: "{{ proxmox_template_ssh_keys }}"
+    proxmox_vm_cores: 16
+    proxmox_vm_memory: 22528
+    proxmox_vm_disk_gb: 300
+  pre_tasks:
+    - name: Require one Quantum node
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname in groups['quantum_cluster']
+          - ansible_play_hosts_all | length == 1
+        fail_msg: "Set target_host to one of: {{ groups['quantum_cluster'] | join(', ') }}"
+        quiet: true
+    - name: Read the SSH public key from Infisical
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/../tasks/infisical-secret-lookup.yml"
+      vars:
+        secret_name: PROD_PUB_KEY
+        secret_var_name: _agent_vm_public_keys
+        infisical_path: /ssh
+    - name: List every guest in the cluster
+      ansible.builtin.command: pvesh get /cluster/resources --type vm --output-format json
+      register: _agent_vm_guests
+      changed_when: false
+      check_mode: false
+    - name: Look for this node's template
+      ansible.builtin.set_fact:
+        _agent_vm_template: >-
+          {{ _agent_vm_guests.stdout | from_json | selectattr('vmid', 'eq', proxmox_template_id | int) | list }}
+    - name: Refuse a template ID that belongs to something else
+      ansible.builtin.assert:
+        that:
+          - _agent_vm_template[0].node == ansible_facts['hostname']
+          - _agent_vm_template[0].template | default(0) | int == 1
+        fail_msg: >-
+          ID {{ proxmox_template_id }} is {{ _agent_vm_template[0].name }} on {{ _agent_vm_template[0].node }},
+          not a template on this node.
+        quiet: true
+      when: _agent_vm_template | length > 0
+    - name: Check for the Ubuntu cloud image
+      ansible.builtin.stat:
+        path: &image /var/lib/vz/template/iso/ubuntu-24.04-server-cloudimg-amd64.img
+      register: _agent_vm_image
+    - name: Download the Ubuntu cloud image
+      ansible.builtin.get_url:
+        url: https://cloud-images.ubuntu.com/releases/24.04/release/ubuntu-24.04-server-cloudimg-amd64.img
+        checksum: sha256:https://cloud-images.ubuntu.com/releases/24.04/release/SHA256SUMS
+        dest: *image
+        mode: "0644"
+      when:
+        - _agent_vm_template | length == 0
+        - not _agent_vm_image.stat.exists
+  tasks:
+    - name: Build the template once per node
+      ansible.builtin.include_role:
+        name: proxmox_template
+      when:
+        - _agent_vm_template | length == 0
+        - not ansible_check_mode
+    - name: Clone and start the VM
+      ansible.builtin.include_role:
+        name: proxmox_vm
+    - name: Hand the VM to the next play
+      ansible.builtin.add_host:
+        name: "{{ proxmox_vm_name }}"
+        groups: agent_vms
+        ansible_host: "{{ proxmox_vm_address }}"
+      changed_when: false
+      when: proxmox_vm_address | length > 0
+    - name: Say when the guest can't be checked yet
+      ansible.builtin.debug:
+        msg: "{{ proxmox_vm_name }} isn't running, so this dry run stops at the VM and skips the guest."
+      when: proxmox_vm_address | length == 0
+
+- name: Configure the agent VM
+  hosts: agent_vms
+  become: true
+  gather_facts: false
+  vars:
+    _agent_vm_reboot_mark: /var/lib/cloud/instance/sem/config_power_state_change
+    _agent_vm_reboot_due: >-
+      [ "$(stat -c %Y {{ _agent_vm_reboot_mark }} 2>/dev/null || echo 0)" -ge
+      "$(awk '$1 == "btime" { print $2 }' /proc/stat)" ]
+    # Status 1 is a crash. Status 2 is a finished boot with errors it recovered from, reported below.
+    _agent_vm_cloud_init_done: |-
+      cloud-init status --wait >/dev/null
+      if [ $? -eq 1 ]; then
+        echo "Cloud-init failed on this VM. See: cloud-init status --long" >&2
+        exit 3
+      fi
+  pre_tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 600
+    # Cloud-init upgrades packages and asks for a reboot at the end of the first boot. It
+    # marks that step as done just before, so a mark from this boot means the reboot is
+    # still to come. Checked every time, because an earlier run may have stopped early.
+    - name: Let cloud-init finish, and stay connected until its reboot if one is due
+      ansible.builtin.shell: |
+        {{ _agent_vm_cloud_init_done }}
+        {{ _agent_vm_reboot_due }} || exit 0
+        sleep 120
+        exit 1
+      register: _agent_vm_first_boot
+      changed_when: false
+      failed_when: _agent_vm_first_boot.rc | default(0) == 3
+      check_mode: false
+      ignore_unreachable: true
+    - name: Confirm the reboot
+      when: _agent_vm_first_boot is unreachable or _agent_vm_first_boot.rc != 0
+      block:
+        - name: Wait for the VM to come back
+          ansible.builtin.wait_for_connection:
+            delay: 20
+            timeout: 600
+          check_mode: false
+        - name: Check that it started again after the mark
+          ansible.builtin.shell: |
+            {{ _agent_vm_cloud_init_done }}
+            if {{ _agent_vm_reboot_due }}; then
+              echo "Cloud-init asked for a reboot that has not happened. Restart the VM and run this again." >&2
+              exit 1
+            fi
+          changed_when: false
+          check_mode: false
+    - name: Read cloud-init's final status
+      ansible.builtin.command: cloud-init status --long
+      register: _agent_vm_cloud_init
+      changed_when: false
+      failed_when: false
+      check_mode: false
+    - name: Show the errors that cloud-init recovered from
+      ansible.builtin.debug:
+        msg: "{{ _agent_vm_cloud_init.stdout_lines }}"
+      when: _agent_vm_cloud_init.rc == 2
+    - name: Gather facts
+      ansible.builtin.setup:
+  roles:
+    - role: agent_host
+    - role: geerlingguy.docker
+      tags: [docker]
