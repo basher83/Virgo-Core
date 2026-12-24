@@ -75,6 +75,10 @@
         checksum: sha256:https://cloud-images.ubuntu.com/releases/24.04/release/SHA256SUMS
         dest: /var/lib/vz/template/iso/ubuntu-24.04-server-cloudimg-amd64.img
         mode: "0644"
+      register: _agent_vm_image
+      # A dry run compares an empty file with an empty HEAD response and reports no change.
+      # checksum_src is set only once get_url has decided to download, so it catches that case.
+      changed_when: _agent_vm_image is changed or _agent_vm_image.checksum_src | default('') is truthy
       when: _agent_vm_template | length == 0
   tasks:
     - name: Build the template once per node
