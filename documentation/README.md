@@ -38,6 +38,8 @@ Essential references you will consult regularly:
   Ansible, and Infisical
 - **[getting-started/first-deployment.md](getting-started/first-deployment.md)** - Deploy a three-node Proxmox cluster
   with CEPH storage
+- **[getting-started/agent-vm-claude-desktop.md](getting-started/agent-vm-claude-desktop.md)** - Run Claude Code on the
+  agent VM from Claude Desktop on a Mac
 
 ### Role Guides
 
