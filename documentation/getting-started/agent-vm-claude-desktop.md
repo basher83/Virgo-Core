@@ -88,7 +88,8 @@ Expect a path ending in `mise/shims/kubectl`, and at least 1 GB free for what De
 2. Enter `agent-mable` as the **SSH host**. Leave the key and port empty.
 3. Select **Test connection**, then **Add SSH connection**.
 4. Choose a folder in `~/repos`, such as `~/repos/my-repo`. On a new VM that directory is empty, so clone a repository
-   first with step 3 of [After the first run](../../ansible/roles/agent_host/README.md#after-the-first-run).
+   first with step 3 of [After the first run](../../ansible/roles/agent_host/README.md#after-the-first-run). A private
+   one needs [GitHub access](#5-add-what-doesnt-come-along) before that.
 
 Desktop puts its own copy of Claude Code and a helper in `~/.claude/remote/` on the VM, and keeps them current. That
 copy is separate from the `claude` command the playbook installs. When Desktop's release notes say SSH hosts need a new
@@ -122,8 +123,8 @@ Your Mac's SSH agent isn't forwarded, so Git on the VM can't use the keys on you
 
 - **One session per checkout:** a session edits the folder you chose. For a second one in the same repository, turn on
   **Worktree** before you start it.
-- **Beside Remote Control:** the session its service opens at startup works in the repository's folder too, so leave that
-  one idle while Desktop uses the folder. Sessions you start from the phone get their own worktrees.
+- **Beside Remote Control:** the session its service opens at startup works in the repository's folder too, so leave
+  that one idle while Desktop uses the folder. Sessions you start from the phone get their own worktrees.
 - **Heavy builds:** ask for `build-slot mise run ci`, so full builds from several sessions take turns.
 - **Dev servers:** to open the VM's port 3000 on the Mac, run `ssh -N -L 3000:localhost:3000 agent-mable` in a terminal,
   then open `http://localhost:3000`.
