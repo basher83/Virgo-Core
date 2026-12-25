@@ -54,7 +54,7 @@ default, and Desktop can't reconnect to a long task until you do. See
 
 ### 2. Name the VM in your SSH config
 
-On the Mac, add this to a file in `~/.ssh/config.d/`:
+On the Mac, add this to `~/.ssh/config`, or to a file in `~/.ssh/config.d/` if your config includes that folder:
 
 ```text
 Host agent-mable
@@ -87,7 +87,8 @@ Expect a path ending in `mise/shims/kubectl`, and at least 1 GB free for what De
    **Other machines**.
 2. Enter `agent-mable` as the **SSH host**. Leave the key and port empty.
 3. Select **Test connection**, then **Add SSH connection**.
-4. Choose a folder in `~/repos`, such as `~/repos/my-repo`.
+4. Choose a folder in `~/repos`, such as `~/repos/my-repo`. On a new VM that directory is empty, so clone a repository
+   first with step 3 of [After the first run](../../ansible/roles/agent_host/README.md#after-the-first-run).
 
 Desktop puts its own copy of Claude Code and a helper in `~/.claude/remote/` on the VM, and keeps them current. That
 copy is separate from the `claude` command the playbook installs. When Desktop's release notes say SSH hosts need a new
@@ -120,7 +121,9 @@ Your Mac's SSH agent isn't forwarded, so Git on the VM can't use the keys on you
 3. Archive the session when you're done with it. Until then its Claude Code process stays in the VM's memory.
 
 - **One session per checkout:** a session edits the folder you chose. For a second one in the same repository, turn on
-  **Worktree** before you start it. Remote Control sessions already get their own worktrees.
+  **Worktree** before you start it.
+- **Beside Remote Control:** the session its service opens at startup works in the repository's folder too, so leave that
+  one idle while Desktop uses the folder. Sessions you start from the phone get their own worktrees.
 - **Heavy builds:** ask for `build-slot mise run ci`, so full builds from several sessions take turns.
 - **Dev servers:** to open the VM's port 3000 on the Mac, run `ssh -N -L 3000:localhost:3000 agent-mable` in a terminal,
   then open `http://localhost:3000`.
@@ -156,7 +159,7 @@ Desktop.
 | Login refused | Compare the policy with [step 1](#1-allow-the-login-in-tailscale): your login, the VM's tag and the user `agent` |
 | `ssh` prints a sign-in link | The SSH rule uses `check`. Open the link, then try Desktop again |
 | Tailscale is the problem, and you're at home | Use `agent@<the VM's LAN address>`. That reaches the VM's own SSH server, which accepts the key the playbook installed |
-| Host key changed | Expected only after a rebuild. Repeat [step 3](#3-connect-once-from-a-terminal) before you trust the new key |
+| Host key changed | Expected only after a rebuild. Compare the new fingerprint as in [step 3](#3-connect-once-from-a-terminal). If it matches, run `ssh-keygen -R agent-mable` and connect again. If not, don't connect |
 | `Remote setup failed` | Check for 1 GB free in the home directory, then select **View details** |
 | `codex`, `kubectl` or a toolchain isn't found | Run it through mise: `mise exec -- kubectl version --client`. See the third [check](#first-connection-checks) |
 | `git push` fails | Run `gh auth status` on the VM |
