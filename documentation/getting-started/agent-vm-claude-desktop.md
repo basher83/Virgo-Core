@@ -109,7 +109,8 @@ be on the VM, in the `agent` user's home:
 | Settings and hooks in `~/.claude/settings.json` | Copy what you need, and fix the script paths |
 | MCP servers in `~/.claude.json` or `.mcp.json` | Add them, and install the commands they run |
 
-Your Mac's SSH agent isn't forwarded, so Git on the VM can't use the keys on your Mac.
+Your Mac's SSH agent isn't forwarded, so Git on the VM can't use the keys on your Mac. Clone with `https://` addresses,
+which use the VM's GitHub login.
 
 > **What the VM holds:** Desktop leaves a Claude sign-in there that can last up to 30 days. Anyone who takes over the VM
 > can act as you in Claude, and while you're connected can use some of Claude's tools on your Mac. To revoke it, log out
