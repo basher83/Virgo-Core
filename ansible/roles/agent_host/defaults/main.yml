@@ -41,6 +41,11 @@ agent_host_remote_control_capacity: 5
 # Release signing key published at https://pkgs.tailscale.com/stable/ubuntu/noble.noarmor.gpg
 agent_host_tailscale_key_sha256: 3e03dacf222698c60b8e2f990b809ca1b3e104de127767864284e6c228f1fb39
 
+# Rex apt channel: stable, preview or snapshot
+agent_host_rex_channel: stable
+# Release signing key published at https://pkgs.superlogical.com/rex/keys/rex-archive-keyring.gpg
+agent_host_rex_key_sha256: 07a92e758ac2fc189efa17c24bf3df70d75e4216f6c262283a5c812377deb83e
+
 # Tailscale. The auth key is read only while the VM isn't joined yet.
 agent_host_tailscale_auth_key: "{{ lookup('ansible.builtin.env', 'TAILSCALE_AUTH_KEY') }}"
 agent_host_tailscale_ssh: true
