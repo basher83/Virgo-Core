@@ -3,6 +3,7 @@
 # on the control node, with a stub `pveum` that hands out a made-up token. No
 # host is contacted. The run's output is printed, then checked: the token must
 # reach the exported file, and must not reach the output, even with --diff.
+# ANSIBLE_NO_LOG is off so that a setting in the shell can't hide a leak.
 # Usage (from ansible/): tests/proxmox-access-secrets/run.sh
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
@@ -32,15 +33,23 @@ cat >"$work/playbook.yml" <<PLAY
     - ansible.builtin.include_role: {name: proxmox_access, tasks_from: env_export.yml}
 PLAY
 
-PATH="$work/bin:$PATH" ANSIBLE_CACHE_PLUGIN=memory \
+PATH="$work/bin:$PATH" ANSIBLE_CACHE_PLUGIN=memory ANSIBLE_NO_LOG=false \
   uv run ansible-playbook -i localhost, "$work/playbook.yml" --diff 2>&1 | tee "$work/out"
+play=$?
 
 failures=0
+# The directory task before the export prints a diff, which shows that diffs were on
+if [ "$play" -eq 0 ] && grep -qF "+++ after" "$work/out"; then
+  echo "PASS the play finishes and prints diffs"
+else
+  echo "FAIL the play finishes and prints diffs"
+  failures=1
+fi
 if grep -rqF "$token" "$work/env"; then
   echo "PASS the token reaches the exported file"
 else
   echo "FAIL the token reaches the exported file"
-  failures=1
+  failures=$((failures + 1))
 fi
 if grep -qF "$token" "$work/out"; then
   echo "FAIL the token stays out of the output"
