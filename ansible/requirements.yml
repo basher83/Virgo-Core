@@ -1,5 +1,5 @@
 # Ansible requirements, installed from each project's Git tags so that a Galaxy outage can't block CI or a new machine
-# Install roles: ansible-galaxy role install -r requirements.yml -p ~/.ansible/roles
+# Install roles: ansible-galaxy role install --force -r requirements.yml -p ~/.ansible/roles
 # Install collections: ansible-galaxy collection install -r requirements.yml
 roles:
   # Docker installation and management

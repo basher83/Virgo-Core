@@ -5,7 +5,7 @@
 # Sizing:  see roles/agent_host/README.md
 #
 # Usage (from ansible/):
-#   uv run ansible-galaxy role install -r requirements.yml -p ~/.ansible/roles
+#   uv run ansible-galaxy role install --force -r requirements.yml -p ~/.ansible/roles
 #   uv run ansible-playbook playbooks/create-agent-vm.yml --check
 #   uv run ansible-playbook playbooks/create-agent-vm.yml
 #   uv run ansible-playbook playbooks/create-agent-vm.yml -e target_host=lloyd
@@ -97,6 +97,8 @@
         name: "{{ proxmox_vm_name }}"
         groups: agent_vms
         ansible_host: "{{ proxmox_vm_address }}"
+        # The VM's key comes from the SSH agent, which an SSH config with IdentitiesOnly yes would not offer
+        ansible_ssh_extra_args: "-o IdentitiesOnly=no"
       changed_when: false
       when: proxmox_vm_address | length > 0
     - name: Say when the guest can't be checked yet

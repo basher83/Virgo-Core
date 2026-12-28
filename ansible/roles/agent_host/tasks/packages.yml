@@ -43,6 +43,8 @@
   ansible.builtin.get_url:
     url: https://pkgs.tailscale.com/stable/ubuntu/noble.noarmor.gpg
     dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+    # Without it, every dry run would report a change, because the server resends an unchanged key
+    checksum: "sha256:{{ agent_host_tailscale_key_sha256 }}"
     mode: "0644"
 - name: "packages | Add the Tailscale repository"
   ansible.builtin.copy:
