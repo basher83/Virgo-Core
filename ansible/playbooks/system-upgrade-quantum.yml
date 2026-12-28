@@ -1,0 +1,118 @@
+---
+# Playbook: System Upgrade for the Quantum Proxmox cluster (no CEPH)
+# Purpose: Rolling upgrade, one node at a time, gated on cluster quorum
+# Usage:
+#   Check mode:  uv run ansible-playbook playbooks/system-upgrade-quantum.yml --check --diff
+#   Upgrade:     uv run ansible-playbook playbooks/system-upgrade-quantum.yml
+#   With reboot: uv run ansible-playbook playbooks/system-upgrade-quantum.yml -e auto_reboot=true
+#   Test gates:  tests/system-upgrade-quantum/run.sh (stub pvesh, no hosts contacted)
+# Matrix has its own CEPH-aware playbook: system-upgrade.yml
+- name: Rolling System Upgrade (Quantum)
+  hosts: quantum_cluster
+  serial: 1 # One node at a time, so the other two keep quorum
+  order: reverse_sorted # mable, lloyd, holly: holly runs the omni and tsidp VMs, so it goes last
+  gather_facts: true
+  become: true
+  vars:
+    auto_reboot: false
+    quorum_recovery_timeout: 300 # seconds to wait for quorum and all nodes online
+    # Parsed from `pvesh get /cluster/status`, registered as cluster_status.
+    cluster_items: "{{ cluster_status.stdout | from_json }}"
+    cluster_quorate: >-
+      {{ cluster_items | selectattr('type', 'equalto', 'cluster')
+         | selectattr('quorate', 'equalto', 1) | list | length == 1 }}
+    cluster_nodes_total: "{{ groups['quantum_cluster'] | length }}"
+    cluster_nodes_online: >-
+      {{ cluster_items | selectattr('type', 'equalto', 'node')
+         | selectattr('online', 'equalto', 1) | list | length }}
+    cluster_healthy: >-
+      {{ cluster_quorate | bool and cluster_nodes_online | int == cluster_nodes_total | int }}
+    # /var/run/reboot-required alone is not enough: on 2026-12-27 holly had no
+    # kernel hook that writes it. A newer installed kernel also counts.
+    reboot_needed: >-
+      {{ reboot_required.stat.exists or newest_kernel.stdout != running_kernel.stdout }}
+  pre_tasks:
+    - name: Read cluster status before upgrade
+      ansible.builtin.command: pvesh get /cluster/status --output-format json
+      register: cluster_status
+      changed_when: false
+      check_mode: false
+    # With serial: 1 this also gates each node on the previous node's return.
+    - name: Fail if the cluster is not quorate with every node online
+      ansible.builtin.fail:
+        msg: >-
+          Cluster is not healthy: quorate={{ cluster_quorate | bool }},
+          {{ cluster_nodes_online }}/{{ cluster_nodes_total }} nodes online.
+          Resolve it before running the rolling upgrade.
+      when: not cluster_healthy | bool
+  tasks:
+    # On 2026-12-27 this entry was commented out on all three nodes and named
+    # bookworm (they run trixie), so apt could not see new Tailscale releases.
+    - name: Enable the Tailscale APT repository
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/tailscale.list
+        content: |
+          deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg] https://pkgs.tailscale.com/stable/debian {{ ansible_facts['distribution_release'] }} main
+        owner: root
+        group: root
+        mode: "0644"
+    - name: Update APT cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 0
+    - name: Run full system upgrade
+      ansible.builtin.apt:
+        upgrade: dist
+      register: upgrade_result
+    - name: Display upgrade result
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: {{ 'Packages upgraded' if upgrade_result.changed else 'Already up to date' }}"
+    - name: Check if reboot is required
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: reboot_required
+    - name: Find the newest installed kernel
+      ansible.builtin.shell:
+        cmd: set -o pipefail; ls /boot/vmlinuz-*-pve | sed 's|^/boot/vmlinuz-||' | sort -V | tail -n 1
+        executable: /bin/bash
+      register: newest_kernel
+      changed_when: false
+      check_mode: false
+    # Read live: ansible.cfg caches facts for 24 hours, so the kernel fact can
+    # predate the last reboot and would ask for another one.
+    - name: Read the running kernel
+      ansible.builtin.command: uname -r
+      register: running_kernel
+      changed_when: false
+      check_mode: false
+    - name: Display reboot status
+      ansible.builtin.debug:
+        msg: >-
+          {{ inventory_hostname }}: {{ 'REBOOT REQUIRED' if reboot_needed | bool else 'No reboot needed' }}
+          (running {{ running_kernel.stdout }}, newest installed {{ newest_kernel.stdout }})
+    - name: Reboot node if required and allowed
+      when:
+        - reboot_needed | bool
+        - auto_reboot | bool
+      block:
+        - name: Reboot the node
+          ansible.builtin.reboot:
+            msg: "Rebooting after system upgrade"
+            reboot_timeout: 600
+        - name: Wait for quorum with every node online
+          ansible.builtin.command: pvesh get /cluster/status --output-format json
+          register: cluster_status
+          until: cluster_status.rc == 0 and cluster_healthy | bool
+          retries: "{{ (quorum_recovery_timeout | int / 10) | int }}"
+          delay: 10
+          changed_when: false
+          check_mode: false
+  post_tasks:
+    - name: Read the installed Tailscale version
+      ansible.builtin.command: tailscale version
+      register: tailscale_version
+      changed_when: false
+      check_mode: false
+    - name: Display final status
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: done, Tailscale {{ tailscale_version.stdout_lines | first }}"

@@ -167,6 +167,16 @@ uv run ansible-playbook -i inventory/hosts.yml \
   ${CHECK:+--check --diff} \
   ${REBOOT:+-e auto_reboot=true}
 """
+
+[tasks."ansible:system-upgrade-quantum"]
+description = "Rolling system upgrade for Quantum (quorum-gated, holly last)"
+dir = "ansible"
+run = """
+uv run ansible-playbook -i inventory/hosts.yml \
+  playbooks/system-upgrade-quantum.yml \
+  ${CHECK:+--check --diff} \
+  ${REBOOT:+-e auto_reboot=true}
+"""
 # === Ansible tasks ===
 
 [tasks.yaml-fmt]
