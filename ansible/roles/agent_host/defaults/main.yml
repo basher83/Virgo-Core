@@ -27,6 +27,8 @@ agent_host_packages:
 agent_host_mise_tools:
   codex: latest
   kubectl: latest
+  # mise installs a repository's pipx: tools through uv
+  uv: latest
 
 # Claude Code apt channel: stable (about a week behind) or latest
 agent_host_claude_channel: stable
