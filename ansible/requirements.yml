@@ -1,25 +1,37 @@
-# Ansible Galaxy requirements file
+# Ansible requirements, installed from each project's Git tags so that a Galaxy outage can't block CI or a new machine
 # Install roles: ansible-galaxy role install -r requirements.yml -p ~/.ansible/roles
 # Install collections: ansible-galaxy collection install -r requirements.yml
 roles:
   # Docker installation and management
   - name: geerlingguy.docker
+    src: https://github.com/geerlingguy/ansible-role-docker
+    scm: git
     version: "8.0.1"
 collections:
   # General community modules
-  - name: community.general
-    version: ">=11.4.0"
+  - name: https://github.com/ansible-collections/community.general
+    type: git
+    version: "14.1.0"
   # Proxmox modules (1.5.0+ required for proxmox_pct_remote connection plugin)
-  - name: community.proxmox
-    version: ">=1.5.0"
-  # Infisical modules
-  - name: infisical.vault
-    version: ">=1.1.0"
+  - name: https://github.com/ansible-collections/community.proxmox
+    type: git
+    version: "2.1.0"
+  # Infisical modules. This tag's galaxy.yml says 1.0.0, so ansible-galaxy lists it as that
+  - name: https://github.com/Infisical/ansible-collection
+    type: git
+    version: "1.2.3"
   # Additional useful collections
-  - name: ansible.posix
-    version: ">=1.5.0"
-  - name: ansible.utils
-    version: ">=2.10.0"
+  - name: https://github.com/ansible-collections/ansible.posix
+    type: git
+    version: "2.2.2"
+  - name: https://github.com/ansible-collections/ansible.utils
+    type: git
+    version: "v6.1.1"
   # Docker management modules
-  - name: community.docker
-    version: ">=3.4.0"
+  - name: https://github.com/ansible-collections/community.docker
+    type: git
+    version: "5.4.2"
+  # community.docker depends on this one, and Galaxy would be asked for it if it weren't listed
+  - name: https://github.com/ansible-collections/community.library_inventory_filtering
+    type: git
+    version: "1.1.5"
