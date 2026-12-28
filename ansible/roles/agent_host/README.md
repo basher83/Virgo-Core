@@ -3,7 +3,7 @@
 Turn an Ubuntu 24.04 VM into a host for coding agents that run builds. Used by
 [create-agent-vm.yml](../../playbooks/create-agent-vm.yml), which also creates the VM and installs Docker.
 
-It installs compilers, mise, Claude Code, Codex and Tailscale, and creates an unprivileged `agent` user with
+It installs compilers, mise, Claude Code, Codex, Tailscale and Rex, and creates an unprivileged `agent` user with
 `~/repos`. Language toolchains come from each repository's `mise.toml`. Variables are in
 [defaults/main.yml](defaults/main.yml).
 
@@ -56,6 +56,12 @@ These steps need a person, as the `agent` user:
 
 ```bash
 systemctl --user enable --now claude-remote-control@my-repo
+```
+
+To open terminals on the VM from Rex on another machine, add it to that machine's hosts:
+
+```bash
+rex hosts add agent-mable ssh://agent@agent-mable
 ```
 
 To work on the VM from Claude Desktop on a Mac, follow

@@ -1,6 +1,6 @@
 # Playbook: Create and configure a coding agent build VM on the Quantum cluster
 # Purpose: Clone an Ubuntu 24.04 VM on one node, then install the build tools,
-#          Claude Code, Codex, Docker, Tailscale and (optionally) tracing on it.
+#          Claude Code, Codex, Docker, Tailscale, Rex and (optionally) tracing on it.
 #          Safe to repeat: an existing VM is kept and only drift is corrected.
 # Sizing:  see roles/agent_host/README.md
 #

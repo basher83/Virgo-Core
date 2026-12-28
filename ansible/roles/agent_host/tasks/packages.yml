@@ -52,7 +52,33 @@
       deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg] https://pkgs.tailscale.com/stable/ubuntu noble main
     dest: /etc/apt/sources.list.d/tailscale.list
     mode: "0644"
-- name: "packages | Install mise, Claude Code and Tailscale"
+- name: "packages | Download the Rex signing key"
+  ansible.builtin.get_url:
+    url: https://pkgs.superlogical.com/rex/keys/rex-archive-keyring.gpg
+    dest: /usr/share/keyrings/rex-archive-keyring.gpg
+    checksum: "sha256:{{ agent_host_rex_key_sha256 }}"
+    mode: "0644"
+- name: "packages | Add the Rex repository"
+  ansible.builtin.copy:
+    content: |
+      deb [signed-by=/usr/share/keyrings/rex-archive-keyring.gpg] https://pkgs.superlogical.com/rex/apt {{ agent_host_rex_channel }} main
+    dest: /etc/apt/sources.list.d/rex.list
+    mode: "0644"
+# Ubuntu has an unrelated package called rex, with a higher version number
+- name: "packages | Take rex only from the Rex repository"
+  ansible.builtin.copy:
+    content: |
+      Package: rex
+      Pin: origin pkgs.superlogical.com
+      Pin-Priority: 1001
+
+      Package: rex
+      Pin: release *
+      Pin-Priority: -1
+    dest: /etc/apt/preferences.d/rex
+    mode: "0644"
+- name: "packages | Install mise, Claude Code, Tailscale and Rex"
   ansible.builtin.apt:
-    name: [mise, claude-code, tailscale]
+    name: [mise, claude-code, tailscale, rex]
     update_cache: true
+  register: _agent_host_vendor_packages
