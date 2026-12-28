@@ -30,7 +30,7 @@
     # /var/run/reboot-required alone is not enough: on 2026-12-27 holly had no
     # kernel hook that writes it. A newer installed kernel also counts.
     reboot_needed: >-
-      {{ reboot_required.stat.exists or newest_kernel.stdout != ansible_facts['kernel'] }}
+      {{ reboot_required.stat.exists or newest_kernel.stdout != running_kernel.stdout }}
   pre_tasks:
     - name: Read cluster status before upgrade
       ansible.builtin.command: pvesh get /cluster/status --output-format json
@@ -78,11 +78,18 @@
       register: newest_kernel
       changed_when: false
       check_mode: false
+    # Read live: ansible.cfg caches facts for 24 hours, so the kernel fact can
+    # predate the last reboot and would ask for another one.
+    - name: Read the running kernel
+      ansible.builtin.command: uname -r
+      register: running_kernel
+      changed_when: false
+      check_mode: false
     - name: Display reboot status
       ansible.builtin.debug:
         msg: >-
           {{ inventory_hostname }}: {{ 'REBOOT REQUIRED' if reboot_needed | bool else 'No reboot needed' }}
-          (running {{ ansible_facts['kernel'] }}, newest installed {{ newest_kernel.stdout }})
+          (running {{ running_kernel.stdout }}, newest installed {{ newest_kernel.stdout }})
     - name: Reboot node if required and allowed
       when:
         - reboot_needed | bool

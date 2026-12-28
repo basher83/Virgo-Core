@@ -64,7 +64,10 @@ apt_task="TASK [Update APT cache]"
 source_task="TASK [Enable the Tailscale APT repository]"
 wait_task="Wait for quorum with every node online"
 reboot_vars='{"auto_reboot": true, "quorum_recovery_timeout": 20, "reboot_required": {"stat": {"exists": true}}, "newest_kernel": {"stdout": "x"}}'
-kernel_vars='{"reboot_required": {"stat": {"exists": false}}, "newest_kernel": {"stdout": "99.0.0-1-pve"}}'
+kernel_vars='{"reboot_required": {"stat": {"exists": false}}, "newest_kernel": {"stdout": "99.0.0-1-pve"}, "running_kernel": {"stdout": "98.0.0-1-pve"}}'
+# Running the newest kernel, while the gathered kernel fact says otherwise, as
+# a cached fact does after a reboot.
+current_vars='{"reboot_required": {"stat": {"exists": false}}, "newest_kernel": {"stdout": "99.0.0-1-pve"}, "running_kernel": {"stdout": "99.0.0-1-pve"}}'
 
 pids=()
 scenario gate-ok "healthy cluster passes the gate" "$healthy" 0 1 \
@@ -89,6 +92,10 @@ scenario wait-holds "the wait holds while a node is offline" "$(status 1 1 1 0)"
 pids+=($!)
 scenario kernel "a newer installed kernel means a reboot is required" "$healthy" 0 0 \
   "mable: REBOOT REQUIRED" "TASK [Reboot the node]" -e "$kernel_vars" --check --limit mable \
+  --start-at-task "Display reboot status" &
+pids+=($!)
+scenario stale-fact "a stale kernel fact does not ask for a reboot" "$healthy" 0 0 \
+  "mable: No reboot needed" "REBOOT REQUIRED" -e "$current_vars" --check --limit mable \
   --start-at-task "Display reboot status" &
 pids+=($!)
 
