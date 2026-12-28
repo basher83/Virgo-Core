@@ -22,7 +22,7 @@ cat >"$work/bin/uname" <<'STUB'
 [ "$*" = "-r" ] && [ -n "$RUNNING_KERNEL" ] && echo "$RUNNING_KERNEL" && exit 0
 exec /usr/bin/uname "$@"
 STUB
-chmod +x "$work/bin/pvesh" "$work/bin/tailscale" "$work/bin/uname"
+chmod +x "$work/bin/pvesh" "$work/bin/tailscale" "$work/bin/uname" || exit 1
 cat >"$work/inventory.yml" <<'INV'
 quantum_cluster:
   vars:
