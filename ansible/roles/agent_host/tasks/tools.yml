@@ -18,6 +18,12 @@
   ansible.builtin.lineinfile:
     path: "{{ _agent_host_account.home }}/.profile"
     line: 'export PATH="$HOME/.local/share/mise/shims:$PATH"'
+# Bash reads .bashrc for a command sent over SSH, and Ubuntu's copy returns early unless the shell is interactive
+- name: "tools | Put them on the PATH of SSH commands too"
+  ansible.builtin.lineinfile:
+    path: "{{ _agent_host_account.home }}/.bashrc"
+    line: 'export PATH="$HOME/.local/share/mise/shims:$PATH"'
+    insertbefore: BOF
 - name: "tools | Install them"
   ansible.builtin.command:
     cmd: mise install --yes
