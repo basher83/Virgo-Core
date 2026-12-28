@@ -152,7 +152,7 @@ uv run ansible-playbook -i inventory/hosts.yml \
 description = "Create and configure a coding agent build VM on a Quantum node"
 dir = "ansible"
 run = """
-uv run ansible-galaxy role install -r requirements.yml -p ~/.ansible/roles
+uv run ansible-galaxy role install --force -r requirements.yml -p ~/.ansible/roles
 uv run ansible-playbook playbooks/create-agent-vm.yml \
   -e target_host=${NODE:-mable} \
   ${CHECK:+--check --diff}
