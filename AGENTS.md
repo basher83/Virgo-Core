@@ -33,6 +33,36 @@ Operational patterns:
 - Run from `ansible/` when using its `ansible.cfg`, or pass `-i ansible/inventory/...` explicitly from repo root.
 - Inventory should use hostnames matching SSH config entries, not duplicated IP/key data.
 - SSH config is local and modular under `~/.ssh/config.d/`; keys are managed via 1Password.
+- Set `no_log` on every task that handles a secret. Without it, `--diff` can print the file that a task writes.
+
+## Checks on a pull request
+
+A run's own output is the evidence. Attach it to the pull request instead of retyping its results into a table.
+For a playbook run, dry or real, or a script in `ansible/tests/`:
+
+```bash
+# Save the output as it runs, from a commit on the pull request, in a folder of its own
+set -o pipefail
+out=$(mktemp -d) && echo "$out"
+CHECK=1 mise run ansible:create-agent-vm 2>&1 | tee "$out/run.txt"
+
+# Read it all, then publish it unedited, from the same commit. This prints the artifact's number
+{ echo '~~~~text'; cat "$out/run.txt"; echo '~~~~'; } > "$out/run.md"
+gh api -X PUT repos/basher83/Virgo-Core/pulls/<pr>/artifacts/<name> --jq .number \
+  -F body=@"$out/run.md" -f commit_oid="$(git rev-parse HEAD)"
+```
+
+- `CHECK=1` makes a dry run only where the task's entry in `.mise.toml` reads `CHECK`. The other tasks run for real.
+- Leave out `-v`. From `-v` up, Ansible prints what each task returned. For the Tailscale status, that includes
+  public IPs, device names and people's emails. A failed task prints its result even without `-v`.
+- A secret, a public IP, a person's name or email, or a list of tailnet devices keeps the file off the pull request.
+  Private-range addresses are fine. Never edit the file to get it through.
+- In `## Verification`, give the verdict, where it ran and a link to
+  `https://github.com/basher83/Virgo-Core/pull/<pr>/artifacts/<number>`, or why there is no artifact.
+- For before and after runs, HTML reports and later pushes, see lab-mode's `references/pr-artifacts.md`. GitHub
+  documents [the endpoint](https://docs.github.com/rest/pulls/artifacts).
+- A CI result needs no artifact, because the Checks tab shows it. For a one-line probe or a linter run by hand, one
+  sentence in the description is enough.
 
 ## Documentation hygiene
 

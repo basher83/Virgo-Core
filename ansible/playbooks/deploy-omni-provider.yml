@@ -176,6 +176,7 @@
         src: "{{ local_files_dir }}/"
         dest: /tmp/omni-provider/
         mode: "0600"
+      no_log: true
       tags: [compose]
 
     - name: Push compose.yml into container

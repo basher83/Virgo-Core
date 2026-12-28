@@ -22,6 +22,7 @@
     node_host: "{{ proxmox_api_host }}"
     node_name: "{{ inventory_hostname_short }}"
     generated_tokens: "{{ proxmox_access_generated_tokens }}"
+  no_log: "{{ proxmox_no_log }}"
   when: proxmox_access_generated_tokens is defined
 - name: Display environment file location
   ansible.builtin.debug:
