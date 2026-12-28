@@ -178,5 +178,5 @@ Run from the Mac on 2026-12-27, over Tailscale SSH. Replace what is open with wh
 | --- | --- | --- |
 | `ssh agent-mable` logs in as `agent` | Passed. SFTP also works in both directions | Nothing |
 | **Test connection** passes, and the first session starts | Not run | All of it. Desktop needs SFTP, which works, but neither vendor documents the two together |
-| In a session, Claude finds `kubectl` with `command -v kubectl` | It wasn't found over plain `ssh`, because Tailscale SSH doesn't start a login shell. The role now adds mise's tools in `~/.bashrc` too, which Bash reads for a command sent over SSH | Whether a Desktop session finds it |
+| In a session, Claude finds `kubectl` with `command -v kubectl` | Plain `ssh` finds it. At first it didn't, because Tailscale SSH doesn't start a login shell, so the role now adds mise's tools in `~/.bashrc` too, which Bash reads for a command sent over SSH | Whether a Desktop session finds it |
 | A 10-minute task finishes with the Mac's lid closed | Processes started over Tailscale SSH kept running for 11 minutes after their connection was cut | The same with a Desktop session |
