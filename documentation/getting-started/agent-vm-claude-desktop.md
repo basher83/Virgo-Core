@@ -8,9 +8,9 @@ description: Run Claude Code on the agent VM from Claude Desktop on your Mac, an
 Work in Claude Desktop on your Mac while Claude Code runs on the agent VM, with that machine's cores, Docker and
 repositories. You can close the laptop and the task can keep going.
 
-> **Status, 2026-12-25:** the VM has not been built, so nobody has followed this guide against it. The steps come from
-> the playbook, Claude's docs and Tailscale's docs. [First-connection checks](#first-connection-checks) lists what is
-> still open. Delete this note once those pass.
+> **Status, 2026-12-27:** the VM is built and on the tailnet. The host key check, SSH and SFTP work from the Mac.
+> Nobody has connected Claude Desktop to it yet. [First-connection checks](#first-connection-checks) has the results.
+> Delete this note once the rest pass.
 
 The guide uses `agent-mable`, the VM's default name. A VM built on another node is `agent-<node>`.
 
@@ -172,11 +172,11 @@ For any other message, search
 
 ## First-connection checks
 
-Run these once the VM exists, then replace each row with what happened.
+Run from the Mac on 2026-12-27, over Tailscale SSH. Replace what is open with what happens.
 
-| Check | What is known | What is open |
+| Check | Result | What is open |
 | --- | --- | --- |
-| `ssh agent-mable` logs in as `agent` | Tailscale needs a network rule and an SSH rule for a tagged machine | Whether the tailnet policy has them. It isn't in this repository |
-| **Test connection** passes, and the first session starts | Desktop needs SFTP, and Tailscale SSH provides it | Neither vendor documents the two together |
-| In a session, Claude finds `kubectl` with `command -v kubectl` | The role adds mise's tools in `~/.profile`. In an Ubuntu 24.04 container, a login shell, which Tailscale SSH uses for commands, found them. A plain OpenSSH command, as on the LAN address, didn't | Which environment Desktop's helper gives Claude |
-| A 10-minute task finishes with the Mac's lid closed | Ubuntu 24.04 leaves a user's processes running after logout by default | Whether that holds for a session that came in through Tailscale SSH |
+| `ssh agent-mable` logs in as `agent` | Passed. SFTP also works in both directions | Nothing |
+| **Test connection** passes, and the first session starts | Not run | All of it. Desktop needs SFTP, which works, but neither vendor documents the two together |
+| In a session, Claude finds `kubectl` with `command -v kubectl` | It wasn't found over plain `ssh`, because Tailscale SSH doesn't start a login shell. The role now adds mise's tools in `~/.bashrc` too, which Bash reads for a command sent over SSH | Whether a Desktop session finds it |
+| A 10-minute task finishes with the Mac's lid closed | Processes started over Tailscale SSH kept running for 11 minutes after their connection was cut | The same with a Desktop session |
