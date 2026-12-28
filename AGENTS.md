@@ -20,6 +20,12 @@ Virgo-Core is IaC/config management for the Matrix Proxmox cluster:
 ## Non-negotiable conventions
 
 - Run Ansible through `uv run`.
+- Act on hosts through Ansible, not hand-written SSH or bash. Use the playbook or `mise` task if there is one. For a
+  one-off, run a module ad hoc, such as `ansible.builtin.reboot`. A change that should last goes in a role or playbook.
+- Never reboot a Proxmox node with an ad hoc command. The checks in `system-upgrade.yml` (Matrix, Ceph) and
+  `system-upgrade-quantum.yml` (Quantum, quorum) have to run around it.
+- Plain SSH is fine for a quick read-only look, or to test the connection itself. If Ansible can't do the job, say why
+  before using something else.
 - Prefer `mise run <task>` for repo automation; check `.mise.toml` before inventing commands.
 - Do not commit plaintext secrets. Use Infisical/local env only as intended.
 - Keep docs pointed at canonical files instead of copying tool versions, role lists, or command details.
