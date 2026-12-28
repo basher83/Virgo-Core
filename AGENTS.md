@@ -50,9 +50,18 @@ CHECK=1 mise run ansible:create-agent-vm 2>&1 | tee /tmp/create-agent-vm.txt
   public IPs, device names and people's emails. A failed task prints its result even without `-v`.
 - Read the whole file before publishing it. A secret, a public IP, a person's name or email, or a list of tailnet
   devices keeps it off the pull request. Private-range addresses are fine. Never edit the file to get it through.
-- Publish it as a pull request artifact, by `references/pr-artifacts.md` in lab-mode, a skill in the
-  homelab-infrastructure plugin. In `## Verification`, give the verdict, where it ran and the link, or why there is
-  no artifact.
+- Publish it unedited, inside a code fence, from the commit the run used. lab-mode's `references/pr-artifacts.md`
+  covers before and after runs, HTML and later pushes, and GitHub documents the
+  [endpoint](https://docs.github.com/rest/pulls/artifacts#create-or-update-a-pull-request-artifact).
+
+  ```bash
+  { echo '~~~~text'; cat /tmp/create-agent-vm.txt; echo '~~~~'; } > /tmp/create-agent-vm.md
+  gh api -X PUT repos/basher83/Virgo-Core/pulls/<pr>/artifacts/create-agent-vm-dry-run --jq .number \
+    -F body=@/tmp/create-agent-vm.md -f commit_oid="$(git rev-parse HEAD)"
+  ```
+
+- In `## Verification`, give the verdict, where it ran and the link, which is the pull request's address plus
+  `/artifacts/` and the number that command prints. No artifact → say why.
 - A CI result needs no artifact, because the Checks tab shows it. For a one-line probe or a linter run by hand, one
   sentence in the description is enough.
 
