@@ -41,14 +41,15 @@ A run's own output is the evidence. Attach it to the pull request instead of ret
 For a playbook run, dry or real, or a script in `ansible/tests/`:
 
 ```bash
-# Save the output as it runs, from a commit on the pull request
+# Save the output as it runs, from a commit on the pull request, in a folder of its own
 set -o pipefail
-CHECK=1 mise run ansible:create-agent-vm 2>&1 | tee /tmp/run.txt
+out=$(mktemp -d) && echo "$out"
+CHECK=1 mise run ansible:create-agent-vm 2>&1 | tee "$out/run.txt"
 
 # Read it all, then publish it unedited, from the same commit. This prints the artifact's number
-{ echo '~~~~text'; cat /tmp/run.txt; echo '~~~~'; } > /tmp/run.md
+{ echo '~~~~text'; cat "$out/run.txt"; echo '~~~~'; } > "$out/run.md"
 gh api -X PUT repos/basher83/Virgo-Core/pulls/<pr>/artifacts/<name> --jq .number \
-  -F body=@/tmp/run.md -f commit_oid="$(git rev-parse HEAD)"
+  -F body=@"$out/run.md" -f commit_oid="$(git rev-parse HEAD)"
 ```
 
 - `CHECK=1` makes a dry run only where the task's entry in `.mise.toml` reads `CHECK`. The other tasks run for real.
