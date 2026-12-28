@@ -17,7 +17,12 @@ echo "$PVESH_OUT"
 exit "${PVESH_RC:-0}"
 STUB
 printf '#!/bin/sh\necho 1.0.0\n' >"$work/bin/tailscale"
-chmod +x "$work/bin/pvesh" "$work/bin/tailscale"
+cat >"$work/bin/uname" <<'STUB'
+#!/bin/sh
+[ "$*" = "-r" ] && [ -n "$RUNNING_KERNEL" ] && echo "$RUNNING_KERNEL" && exit 0
+exec /usr/bin/uname "$@"
+STUB
+chmod +x "$work/bin/pvesh" "$work/bin/tailscale" "$work/bin/uname"
 cat >"$work/inventory.yml" <<'INV'
 quantum_cluster:
   vars:
@@ -45,7 +50,7 @@ scenario() {
   local id=$1 name=$2 out=$3 rc=$4 want_calls=$5 want=$6 forbid=$7 calls
   shift 7
   : >"$work/$id.log"
-  PATH="$work/bin:$PATH" PVESH_LOG="$work/$id.log" PVESH_OUT="$out" PVESH_RC=$rc \
+  PATH="$work/bin:$PATH" RUNNING_KERNEL="${RUNNING_KERNEL:-}" PVESH_LOG="$work/$id.log" PVESH_OUT="$out" PVESH_RC=$rc \
     ANSIBLE_CACHE_PLUGIN=memory \
     uv run ansible-playbook -i "$work/inventory.yml" \
     playbooks/system-upgrade-quantum.yml "$@" >"$work/$id.out" 2>&1
@@ -64,10 +69,7 @@ apt_task="TASK [Update APT cache]"
 source_task="TASK [Enable the Tailscale APT repository]"
 wait_task="Wait for quorum with every node online"
 reboot_vars='{"auto_reboot": true, "quorum_recovery_timeout": 20, "reboot_required": {"stat": {"exists": true}}, "newest_kernel": {"stdout": "x"}}'
-kernel_vars='{"reboot_required": {"stat": {"exists": false}}, "newest_kernel": {"stdout": "99.0.0-1-pve"}, "running_kernel": {"stdout": "98.0.0-1-pve"}}'
-# Running the newest kernel, while the gathered kernel fact says otherwise, as
-# a cached fact does after a reboot.
-current_vars='{"reboot_required": {"stat": {"exists": false}}, "newest_kernel": {"stdout": "99.0.0-1-pve"}, "running_kernel": {"stdout": "99.0.0-1-pve"}}'
+kernel_vars='{"reboot_required": {"stat": {"exists": false}}, "newest_kernel": {"stdout": "99.0.0-1-pve"}}'
 
 pids=()
 scenario gate-ok "healthy cluster passes the gate" "$healthy" 0 1 \
@@ -90,13 +92,16 @@ pids+=($!)
 scenario wait-holds "the wait holds while a node is offline" "$(status 1 1 1 0)" 0 3 \
   "fatal: [mable]" "done, Tailscale" -e "$reboot_vars" --limit mable --start-at-task "$wait_task" &
 pids+=($!)
-scenario kernel "a newer installed kernel means a reboot is required" "$healthy" 0 0 \
-  "mable: REBOOT REQUIRED" "TASK [Reboot the node]" -e "$kernel_vars" --check --limit mable \
-  --start-at-task "Display reboot status" &
+# Both start at the live kernel read, with a stub `uname -r`. The gathered kernel
+# fact is this machine's own, so it never matches: a cached fact after a reboot
+# is stale in the same way.
+RUNNING_KERNEL=98.0.0-1-pve scenario kernel "a newer installed kernel means a reboot is required" "$healthy" 0 0 \
+  "mable: REBOOT REQUIRED (running 98.0.0-1-pve" "TASK [Reboot the node]" -e "$kernel_vars" --check --limit mable \
+  --start-at-task "Read the running kernel" &
 pids+=($!)
-scenario stale-fact "a stale kernel fact does not ask for a reboot" "$healthy" 0 0 \
-  "mable: No reboot needed" "REBOOT REQUIRED" -e "$current_vars" --check --limit mable \
-  --start-at-task "Display reboot status" &
+RUNNING_KERNEL=99.0.0-1-pve scenario stale-fact "a stale kernel fact does not ask for a reboot" "$healthy" 0 0 \
+  "mable: No reboot needed (running 99.0.0-1-pve" "REBOOT REQUIRED" -e "$kernel_vars" --check --limit mable \
+  --start-at-task "Read the running kernel" &
 pids+=($!)
 
 failures=0
