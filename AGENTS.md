@@ -34,6 +34,26 @@ Operational patterns:
 - Inventory should use hostnames matching SSH config entries, not duplicated IP/key data.
 - SSH config is local and modular under `~/.ssh/config.d/`; keys are managed via 1Password.
 
+## Checks on a pull request
+
+A run's own output is the evidence. Attach it to the pull request instead of retyping its results into a table.
+For a playbook run, dry or real, or a script in `ansible/tests/`, save the output as it runs:
+
+```bash
+set -o pipefail
+CHECK=1 mise run ansible:create-agent-vm 2>&1 | tee /tmp/create-agent-vm.txt
+```
+
+- Leave out `-v`. From `-v` up, Ansible prints what each task returned. For the Tailscale status, that includes
+  public IPs, device names and people's emails.
+- Publish the file as a pull request artifact, by lab-mode's `references/pr-artifacts.md`. In `## Verification`,
+  give the verdict, where it ran and the link.
+- Set `no_log` on every task that handles a secret. Without it, `--diff` prints a template's content, and `CHECK=1`
+  turns `--diff` on.
+- If a run without `-v` still prints something that can't be published, fix the task and run it again. Never edit
+  the output.
+- Linters and CI need no artifact, because the Checks tab shows them. A one-line probe over SSH needs a sentence.
+
 ## Documentation hygiene
 
 When updating docs:
