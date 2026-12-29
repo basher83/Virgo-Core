@@ -63,7 +63,7 @@
         - name: Say which secret is missing
           ansible.builtin.fail:
             msg: >-
-              Got no {% for name in omni_secrets if not vars['_' ~ name | lower] | default('') %}{{ name if loop.first }}{% endfor %}
+              Got no {% for name in omni_secrets if not lookup('vars', '_' ~ name | lower, default='') %}{{ name if loop.first }}{% endfor %}
               from the environment or from /provider in Infisical's omni-scale project. Is it there, and can the identity in
               INFISICAL_UNIVERSAL_AUTH_CLIENT_ID view that project? Nothing was changed.
     # The key is base64 of {"name": ..., "pgp_key": ...}. Omni refuses a key made for another provider ID
@@ -114,7 +114,7 @@
     # Last, so that no key is made for a run that stops above. Tailscale reads the client's ID from its secret
     - name: Make a one-off Tailscale key
       when: _ts_authkey is match('tskey-client-') and not ansible_check_mode
-      tags: [deploy, compose]
+      tags: [compose]
       block:
         - name: Sign in to Tailscale's API with the OAuth client
           ansible.builtin.uri:
@@ -127,7 +127,8 @@
           register: _ts_token
           no_log: true
           delegate_to: localhost
-          become: false
+          vars:
+            ansible_become: false  # group_vars turns it on, and that wins over the keyword
         - name: Make the key
           ansible.builtin.uri:
             url: https://api.tailscale.com/api/v2/tailnet/-/keys
@@ -148,7 +149,8 @@
           register: _ts_key
           no_log: true
           delegate_to: localhost
-          become: false
+          vars:
+            ansible_become: false  # group_vars turns it on, and that wins over the keyword
         - name: Use the one-off key
           ansible.builtin.set_fact:
             _ts_authkey: "{{ _ts_key.json.key }}"
@@ -157,8 +159,8 @@
         - name: Say that Tailscale made no key
           ansible.builtin.fail:
             msg: >-
-              Tailscale made no key with the OAuth client in TS_AUTHKEY. Does the client still exist, with the scope
-              auth_keys and the tag tag:controller? No container was created or changed.
+              Got no one-off key from Tailscale. The error above says why. If Tailscale refused, check that the OAuth client
+              in TS_AUTHKEY still exists, with the scope auth_keys and the tag tag:controller. Nothing was changed on foxtrot.
 
   tasks:
     - name: Deploy omni-provider container
@@ -302,8 +304,8 @@
     - name: Start Omni Provider stack
       ansible.builtin.raw: |
         pct exec {{ omni_vmid }} -- bash -c 'cd {{ omni_app_dir }} && docker compose up -d --force-recreate' || {
-          echo "If worker-tailscale is what failed, Tailscale most likely refused the key: used, expired or revoked."
-          echo "Set TS_AUTHKEY to a new one-off, pre-approved key tagged tag:controller and run this again."
+          echo "If worker-tailscale is what failed and TS_AUTHKEY is an auth key, the key is probably used or expired."
+          echo "Set TS_AUTHKEY in the environment to a new one-off, pre-approved one with tag:controller. Then run this again."
           exit 1
         }
       changed_when: true
