@@ -23,7 +23,7 @@ multiple clusters.
 
 - [Ansible Playbook Design](./ansible-playbook-design.md) - Playbook orchestration patterns
 
-- [Ansible Migration Plan](./ansible-migration-plan.md) - Migration implementation
+- [Ansible Migration Plan](../history/archive/2025-11-v1.0/ansible-migration-plan.md) - Migration implementation
 
 ---
 

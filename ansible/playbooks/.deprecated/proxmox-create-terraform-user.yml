@@ -6,7 +6,6 @@
 # - community.proxmox modules for user/group/ACL management (better idempotency)
 # - pveum commands for role and token operations (no native modules available)
 #
-# Reference: docs/terraform/proxmox-terraform-user.md
 # Usage: ansible-playbook -i inventory/proxmox.yml playbooks/proxmox-create-terraform-user.yml
 - name: Create Terraform User on Proxmox Nodes
   hosts: doggos_cluster

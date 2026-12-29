@@ -2,7 +2,6 @@
 # Purpose: Configure vmbr1 bridge to support VLAN filtering across all Proxmox hosts
 # Phase: 1 - Enable VLAN-aware bridging
 #
-# Reference: docs/troubleshooting/networking-vlan.md
 # Target Hosts: lloyd, mable, holly (doggos_cluster)
 #
 # Usage:

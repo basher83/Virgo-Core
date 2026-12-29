@@ -308,5 +308,5 @@ Architecture).
 
 ## Related Documentation
 
-- [Ansible Migration Plan](../../../docs/archive/2025-11-v1.0/ansible-migration-plan.md)
+- [Ansible Migration Plan](../../../docs/history/archive/2025-11-v1.0/ansible-migration-plan.md)
 - [Repository CLAUDE.md](../../../CLAUDE.md)

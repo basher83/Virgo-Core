@@ -801,7 +801,7 @@ mise list
 ## Expected: Show installed tools and versions
 ```
 
-**Next Step:** [First Deployment](first-deployment.md)
+**Next Step:** [First Deployment](../../getting-started/first-deployment.md)
 
 ## Troubleshooting
 
@@ -1321,7 +1321,7 @@ Your Matrix cluster is production-ready with:
 - Configure additional storage pools
 - Set up monitoring
 
-**Troubleshooting**: See [Troubleshooting Basics](troubleshooting-basics.md)
+**Troubleshooting**: See Troubleshooting Basics (`troubleshooting-basics.md`, never written)
 
 ```text
 
@@ -1632,7 +1632,7 @@ ssh root@node 'cat /etc/sudoers.d/username'
 
 ## See Also
 
-- [proxmox_access](proxmox_access.md) - Proxmox user and token management
+- [proxmox_access](../../roles/proxmox_access.md) - Proxmox user and token management
 - [Ansible User Module](https://docs.ansible.com/ansible/latest/collections/ansible/builtin/user_module.html)
 
 ```text

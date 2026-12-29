@@ -31,8 +31,7 @@ The VM configuration pins the external module to `v1.0.0`; the implementation is
 |---|---|
 | `ansible/` | Configuration, role implementations, inventory and orchestration |
 | `terraform/` | VM/template root configurations and examples |
-| `documentation/` | Design guidance and navigation |
-| `docs/` | Additional documentation, plans and historical material |
+| `docs/` | Documentation index, design guidance and role guides; dated records in `docs/history/` |
 | `scripts/` | Validator |
 | `.claude/` | Agent-support material, not deployment state |
 

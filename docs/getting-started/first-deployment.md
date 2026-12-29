@@ -363,4 +363,7 @@ Your Matrix cluster is production-ready with:
 - Configure additional storage pools
 - Set up monitoring
 
-**Troubleshooting**: See [Troubleshooting Basics](troubleshooting-basics.md)
+**Troubleshooting**: See the troubleshooting sections for
+[prerequisites](prerequisites.md#troubleshooting), [installation](installation.md#troubleshooting),
+[the network](../roles/proxmox_network.md#troubleshooting), [the cluster](../roles/proxmox_cluster.md#troubleshooting),
+and [CEPH](../roles/proxmox_ceph.md#troubleshooting)

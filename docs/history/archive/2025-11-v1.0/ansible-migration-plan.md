@@ -13,9 +13,9 @@ This migration will improve code reusability, maintainability, and consistency a
 
 **Related Documents**:
 
-- [Ansible Philosophy](./ansible-philosophy.md) - Core design principles
-- [Ansible Role Design](./ansible-role-design.md) - Role structure and patterns
-- [Ansible Playbook Design](./ansible-playbook-design.md) - Playbook orchestration
+- [Ansible Philosophy](../../../design/ansible-philosophy.md) - Core design principles
+- [Ansible Role Design](../../../design/ansible-role-design.md) - Role structure and patterns
+- [Ansible Playbook Design](../../../design/ansible-playbook-design.md) - Playbook orchestration
 
 ---
 
@@ -574,7 +574,7 @@ tofu plan
 
 **Enhanced Role**: Manages all network infrastructure
 
-See [Ansible Role Design](./ansible-role-design.md#2-proxmox_network) for complete implementation.
+See [Ansible Role Design](../../../design/ansible-role-design.md#2-proxmox_network) for complete implementation.
 
 #### 3.2 Convert `install-docker.yml` to `docker` Role
 
@@ -695,7 +695,7 @@ docker_users: []
 
 #### 4.1 Create `proxmox_cluster` Role
 
-See [Ansible Role Design](./ansible-role-design.md#3-proxmox_cluster) for complete implementation.
+See [Ansible Role Design](../../../design/ansible-role-design.md#3-proxmox_cluster) for complete implementation.
 
 **Key Tasks**:
 
@@ -706,7 +706,7 @@ See [Ansible Role Design](./ansible-role-design.md#3-proxmox_cluster) for comple
 
 #### 4.2 Create `proxmox_ceph` Role
 
-See [Ansible Role Design](./ansible-role-design.md#4-proxmox_ceph) for complete implementation.
+See [Ansible Role Design](../../../design/ansible-role-design.md#4-proxmox_ceph) for complete implementation.
 
 **Key Tasks**:
 
@@ -1023,9 +1023,9 @@ Migration is complete when:
 
 ## References
 
-- [Ansible Philosophy](./ansible-philosophy.md)
-- [Ansible Role Design](./ansible-role-design.md)
-- [Ansible Playbook Design](./ansible-playbook-design.md)
+- [Ansible Philosophy](../../../design/ansible-philosophy.md)
+- [Ansible Role Design](../../../design/ansible-role-design.md)
+- [Ansible Playbook Design](../../../design/ansible-playbook-design.md)
 - [ProxSpray Analysis](./proxspray-analysis.md)
 
 ---
