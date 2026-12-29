@@ -40,7 +40,7 @@
         content: |
           Types: deb
           URIs: https://pkgs.superlogical.com/rex/apt
-          Suites: {{ rex_channel | default('stable') }}
+          Suites: stable
           Components: main
           Architectures: amd64
           Signed-By: /usr/share/keyrings/rex-archive-keyring.gpg
@@ -56,3 +56,8 @@
         update_cache: true
       # A dry run writes neither file, so apt could report Debian's rex instead
       when: not (ansible_check_mode and (rex_pin is changed or rex_repository is changed))
+    # Rex runs as root here. Without this, logging out ends every open Rex session
+    - name: Keep root's Rex sessions after logout
+      ansible.builtin.command: loginctl enable-linger root
+      args:
+        creates: /var/lib/systemd/linger/root
