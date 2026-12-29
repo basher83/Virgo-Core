@@ -12,7 +12,7 @@ collections:
   - name: https://github.com/ansible-collections/community.general
     type: git
     version: "14.1.0"
-  # Proxmox modules (1.5.0+ required for proxmox_pct_remote connection plugin)
+  # Proxmox modules
   - name: https://github.com/ansible-collections/community.proxmox
     type: git
     version: "2.1.0"
