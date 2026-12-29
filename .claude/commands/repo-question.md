@@ -54,7 +54,7 @@ Answer the user's question by analyzing the project structure and documentation.
 
 **Development/Setup Questions:**
 
-- Primary: development/, ai_docs/
+- Primary: development/
 - Secondary: planning/ansible-refactor/ for tooling decisions
 - Check: Quick Start section in docs/README.md
 
