@@ -292,6 +292,9 @@ Ansible connects to the LAN addresses in `inventory/hosts.yml` and needs no host
 controller needs a route to those addresses and an SSH agent that holds the `ansible` user's key. If that agent isn't
 the one in `SSH_AUTH_SOCK`, set `IdentityAgent` for `Host *` in `~/.ssh/config`.
 
+Every key in the agent is offered in turn, and a host hangs up after six wrong ones by default. If logins fail with
+"Too many authentication failures", move the `ansible` user's key ahead in the agent or remove the keys it doesn't need.
+
 ```bash
 # Test basic connectivity
 cd ansible

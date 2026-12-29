@@ -25,7 +25,7 @@ The reusable lookup task references Universal Auth client ID/secret environment 
 
 ## Important active defaults
 
-`ansible/ansible.cfg` currently disables host-key checking, enables sudo-to-root escalation, and disables interactive become-password prompting. The remote-user setting is commented out. These defaults must be evaluated for a new controller; do not silently describe this checkout as enforcing verified host identity. [Source: ansible.cfg]
+`ansible/ansible.cfg` currently disables host-key checking, enables sudo-to-root escalation, and disables interactive become-password prompting. The remote user is set in `ansible/inventory/group_vars/all.yml`. These defaults must be evaluated for a new controller; do not silently describe this checkout as enforcing verified host identity. [Source: ansible.cfg]
 
 ## Fresh-controller checklist — proposed, not an executed runbook
 
