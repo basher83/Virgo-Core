@@ -38,9 +38,14 @@
   # A missing or wrong input stops the run here, before the container is created. The role reads PROXMOX_API_TOKEN,
   # also before it creates anything
   pre_tasks:
+    - name: See whether TAILSCALE_AUTH_KEY is set
+      ansible.builtin.set_fact:
+        _tailscale_key_ok: "{{ lookup('env', 'TAILSCALE_AUTH_KEY') | length > 0 }}"
+      no_log: true
+      tags: [deploy, compose]
     - name: Require TAILSCALE_AUTH_KEY
       ansible.builtin.assert:
-        that: lookup('env', 'TAILSCALE_AUTH_KEY') | length > 0
+        that: _tailscale_key_ok
         fail_msg: "Set TAILSCALE_AUTH_KEY. The top of this playbook says which kind of key. Nothing was changed."
         quiet: true
       tags: [deploy, compose]
@@ -73,11 +78,16 @@
         fallback_env_var: OMNI_SERVICE_ACCOUNT_KEY
       tags: [deploy, compose]
     # The key is base64 of {"name": ..., "pgp_key": ...}. Omni refuses a key made for another provider ID
+    - name: See whether the Omni key is whole and made for this provider ID
+      ansible.builtin.set_fact:
+        _omni_key_ok: >-
+          {{ _omni_service_account_key is match('([A-Za-z0-9+/]{4})+([A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$')
+          and _omni_service_account_key | b64decode is match('{"name":\s*"infra-provider:' ~ omni_provider_id ~ '",.*}$') }}
+      no_log: true
+      tags: [deploy, compose]
     - name: Require an Omni key made for this provider ID
       ansible.builtin.assert:
-        that:
-          - _omni_service_account_key is match('[A-Za-z0-9+/]+=*$')
-          - _omni_service_account_key | b64decode is search('"name":\s*"infra-provider:' ~ omni_provider_id ~ '"')
+        that: _omni_key_ok
         fail_msg: >-
           OMNI_SERVICE_ACCOUNT_KEY is not the infra provider key of {{ omni_provider_id }}.
           The top of this playbook says how to make one. Nothing was changed.
