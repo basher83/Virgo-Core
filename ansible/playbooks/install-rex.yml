@@ -1,0 +1,58 @@
+---
+# Playbook: Install the Rex server on the Proxmox nodes
+# Purpose: Let Rex on another machine open terminals on a node over ssh://
+# Usage:
+#   Check mode: uv run ansible-playbook playbooks/install-rex.yml --check --diff
+#   Install:    uv run ansible-playbook playbooks/install-rex.yml
+# It installs a missing package and never upgrades one, so sessions keep running.
+# The first connection starts Rex for that user, so no systemd unit is enabled.
+- name: Install Rex
+  hosts: proxmox_clusters
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Download the Rex signing key
+      ansible.builtin.get_url:
+        url: https://pkgs.superlogical.com/rex/keys/rex-archive-keyring.gpg
+        dest: /usr/share/keyrings/rex-archive-keyring.gpg
+        checksum: sha256:07a92e758ac2fc189efa17c24bf3df70d75e4216f6c262283a5c812377deb83e
+        owner: root
+        group: root
+        mode: "0644"
+    # Debian has an unrelated package called rex, with a higher version number
+    - name: Take rex only from the Rex repository
+      ansible.builtin.copy:
+        content: |
+          Package: rex
+          Pin: origin pkgs.superlogical.com
+          Pin-Priority: 1001
+
+          Package: rex
+          Pin: release *
+          Pin-Priority: -1
+        dest: /etc/apt/preferences.d/rex
+        owner: root
+        group: root
+        mode: "0644"
+      register: rex_pin
+    - name: Add the Rex repository
+      ansible.builtin.copy:
+        content: |
+          Types: deb
+          URIs: https://pkgs.superlogical.com/rex/apt
+          Suites: {{ rex_channel | default('stable') }}
+          Components: main
+          Architectures: amd64
+          Signed-By: /usr/share/keyrings/rex-archive-keyring.gpg
+        dest: /etc/apt/sources.list.d/rex.sources
+        owner: root
+        group: root
+        mode: "0644"
+      register: rex_repository
+    - name: Install Rex
+      ansible.builtin.apt:
+        name: rex
+        state: present
+        update_cache: true
+      # A dry run writes neither file, so apt could report Debian's rex instead
+      when: not (ansible_check_mode and (rex_pin is changed or rex_repository is changed))

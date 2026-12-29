@@ -74,6 +74,7 @@ Playbooks orchestrate roles to accomplish specific tasks:
 | `create-admin-user.yml` | Create administrative user with SSH and sudo |
 | `configure-network.yml` | Configure network bridges and VLANs |
 | `install-docker.yml` | Install Docker on Proxmox nodes |
+| `install-rex.yml` | Install the Rex server on Proxmox nodes |
 | `create-agent-vm.yml` | Create and configure a coding agent build VM on a Quantum node |
 | `proxmox-build-template.yml` | Build VM template from cloud image |
 | `test-roles.yml` | Comprehensive role testing with tag-based selection |
