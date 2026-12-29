@@ -37,8 +37,10 @@ Roles live under `ansible/roles/`; inspect the role defaults/tasks for truth bef
 Operational patterns:
 
 - Run from `ansible/` when using its `ansible.cfg`, or pass `-i ansible/inventory/...` explicitly from repo root.
-- Inventory should use hostnames matching SSH config entries, not duplicated IP/key data.
-- SSH config is local and modular under `~/.ssh/config.d/`; keys are managed via 1Password.
+- `ansible/inventory/` holds each host's LAN address, the remote user and the SSH arguments. Nothing in
+  `ansible/` may need a host entry in `~/.ssh/config`. Without one, a bare name such as `mable` resolves to Tailscale, so
+  `ssh mable` doesn't test the route Ansible takes.
+- Keys come from the controller's SSH agent, which is 1Password on the operator's Macs.
 - Set `no_log` on every task that handles a secret. Without it, `--diff` can print the file that a task writes.
 
 ## Checks on a pull request

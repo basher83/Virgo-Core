@@ -54,7 +54,7 @@ default, and Desktop can't reconnect to a long task until you do. See
 
 ### 2. Name the VM in your SSH config
 
-On the Mac, add this to `~/.ssh/config`, or to a file in `~/.ssh/config.d/` if your config includes that folder:
+On the Mac, add this to `~/.ssh/config`:
 
 ```text
 Host agent-mable

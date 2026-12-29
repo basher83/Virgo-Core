@@ -45,7 +45,7 @@
         ansible_become: false
     - name: Request an API ticket from each node
       ansible.builtin.uri:
-        url: "https://{{ lookup('ansible.builtin.pipe', 'ssh -G ' ~ inventory_hostname) | regex_search('(?m)^hostname (\\S+)', '\\1') | first }}:8006/api2/json/access/ticket"
+        url: "https://{{ hostvars[inventory_hostname].ansible_host }}:8006/api2/json/access/ticket"
         method: POST
         body_format: form-urlencoded
         body:

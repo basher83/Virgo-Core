@@ -24,3 +24,7 @@ Scope: source synthesis and navigation. No deployment, secret retrieval, authent
 ## 2026-12-14 — update | Drop routes to removed Terraform configs
 
 PR #113 deleted `terraform/` because its Triangulum-Prime module source no longer exists (issue #111). task-routing.md lost the "Provision a VM" row and the template root-configuration link, which pointed at deleted files. Pages that cite `terraform/` through pinned revision links are unchanged. The source-drift errors from `wiki/validate.py` remain until the wiki is re-pinned to a newer revision.
+
+## 2026-12-29 — update | Ansible stops relying on controller SSH config
+
+access-and-secrets.md now describes LAN addresses and SSH arguments held in `ansible/inventory/`, in place of `~/.ssh/config.d/` (issue #155). The change edits `ansible/ansible.cfg`, so `wiki/validate.py` reports one more source drift until the wiki is re-pinned.
