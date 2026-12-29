@@ -1,13 +1,20 @@
 ---
-# deploy-omni-provider.yml - Deploy Omni Provider LXC container
+# deploy-omni-provider.yml - Rebuild the Omni Provider LXC container, up to a provider connected to Omni
 #
-# Usage:
-#   uv run ansible-playbook ansible/playbooks/deploy-omni-provider.yml
+# A container that already exists is updated in place, which restarts its provider.
 #
-# Requirements:
-#   - Infisical environment variables set (INFISICAL_UNIVERSAL_AUTH_CLIENT_ID/SECRET)
-#   - Proxmox API token in Infisical at /matrix/PROXMOX_API_TOKEN
-#   - SSH access to Proxmox host (foxtrot)
+# Usage (from ansible/):
+#   uv run ansible-playbook playbooks/deploy-omni-provider.yml
+#
+# Environment:
+#   INFISICAL_UNIVERSAL_AUTH_CLIENT_ID/SECRET  required, for PROXMOX_API_TOKEN, PROXMOX_USERNAME and
+#                                              PROXMOX_PASSWORD in /matrix
+#   TAILSCALE_AUTH_KEY                         required: one-off, pre-approved, tagged tag:controller
+#   OMNI_SERVICE_ACCOUNT_KEY                   the infra provider key, unless it is in /matrix. A new one comes from
+#                                              `omnictl infraprovider renewkey matrix-cluster`
+#
+# A second container, next to the live one, needs its own identity and an Omni key made for that provider ID:
+#   -e omni_vmid=... -e omni_hostname=... -e omni_ip=... -e omni_provider_id=...
 
 - name: Deploy Omni Provider LXC
   hosts: foxtrot
@@ -21,6 +28,53 @@
     omni_vmid: 200
     omni_hostname: "omni-provider"
     omni_ip: "192.168.3.10"
+    # Omni-Scale owns the compose file. Move this commit to deploy a newer one
+    omni_scale_commit: 2054c89e6469588b89a2cfad680ee0fabd6c55b8
+    omni_compose_url: >-
+      https://raw.githubusercontent.com/basher83/Omni-Scale/{{ omni_scale_commit }}/proxmox-provider/compose.yml
+
+  # Every input is read here, so a missing one stops the run before the container is created
+  pre_tasks:
+    - name: Require TAILSCALE_AUTH_KEY
+      ansible.builtin.assert:
+        that: lookup('env', 'TAILSCALE_AUTH_KEY') | length > 0
+        fail_msg: "Set TAILSCALE_AUTH_KEY. The top of this playbook says which kind of key. Nothing was changed."
+        quiet: true
+      tags: [always]
+    - name: Read PROXMOX_USERNAME from Infisical
+      ansible.builtin.include_tasks:
+        file: "{{ playbook_dir }}/../tasks/infisical-secret-lookup.yml"
+        apply:
+          tags: [always]
+      vars:
+        secret_name: PROXMOX_USERNAME
+        secret_var_name: _proxmox_username
+      tags: [always]
+    - name: Read PROXMOX_PASSWORD from Infisical
+      ansible.builtin.include_tasks:
+        file: "{{ playbook_dir }}/../tasks/infisical-secret-lookup.yml"
+        apply:
+          tags: [always]
+      vars:
+        secret_name: PROXMOX_PASSWORD
+        secret_var_name: _proxmox_password
+      tags: [always]
+    - name: Read OMNI_SERVICE_ACCOUNT_KEY from the environment or Infisical
+      ansible.builtin.include_tasks:
+        file: "{{ playbook_dir }}/../tasks/infisical-secret-lookup.yml"
+        apply:
+          tags: [always]
+      vars:
+        secret_name: OMNI_SERVICE_ACCOUNT_KEY
+        secret_var_name: _omni_service_account_key
+        fallback_env_var: OMNI_SERVICE_ACCOUNT_KEY
+      tags: [always]
+    - name: Get the compose file from Omni-Scale
+      ansible.builtin.uri:
+        url: "{{ omni_compose_url }}"
+        return_content: true
+      register: omni_compose
+      tags: [always]
 
   tasks:
     - name: Deploy omni-provider container
@@ -32,7 +86,7 @@
         proxmox_lxc_node: "foxtrot"
         proxmox_lxc_api_user: "terraform@pam"
         proxmox_lxc_token_id: "automation"
-        proxmox_lxc_token_secret: "{{ lookup('env', 'PROXMOX_TOKEN_SECRET') }}"
+        proxmox_lxc_use_infisical: true
 
         # Container Identity
         proxmox_lxc_vmid: "{{ omni_vmid }}"
@@ -52,7 +106,7 @@
         proxmox_lxc_netif:
           net0: "name=eth0,bridge=vmbr0,ip={{ omni_ip }}/24,gw=192.168.3.1"
 
-        # Container Settings - Enable nesting and TUN for Tailscale
+        # Container Settings - Enable nesting for Docker and TUN for the Tailscale sidecar
         proxmox_lxc_unprivileged: true
         proxmox_lxc_start: true
         proxmox_lxc_onboot: true
@@ -62,13 +116,13 @@
         proxmox_lxc_description: "Omni Provider - Sidero Omni machine provider"
       tags: [deploy]
 
-- name: Configure Tailscale in container
+- name: Install Docker and deploy Omni Provider stack
   hosts: foxtrot
   gather_facts: false
   vars:
     omni_vmid: 200
-    # Tailscale auth key - retrieve from Infisical in production
-    tailscale_auth_key: "{{ lookup('env', 'TAILSCALE_AUTH_KEY') }}"
+    omni_app_dir: /opt/omni-provider
+    omni_provider_id: matrix-cluster
 
   tasks:
     - name: Wait for container to be ready
@@ -79,52 +133,8 @@
       retries: 10
       delay: 3
       until: container_ready is success
-      tags: [tailscale]
+      tags: [docker, compose]
 
-    - name: Install curl
-      ansible.builtin.raw: pct exec {{ omni_vmid }} -- bash -c 'apt-get update && apt-get install -y curl'
-      changed_when: true
-      tags: [tailscale]
-
-    - name: Install Tailscale
-      ansible.builtin.raw: >-
-        pct exec {{ omni_vmid }} --
-        bash -o pipefail -c 'curl -fsSL https://tailscale.com/install.sh | sh'
-      changed_when: true
-      tags: [tailscale]
-
-    - name: Connect to Tailscale
-      ansible.builtin.raw: pct exec {{ omni_vmid }} -- tailscale up --auth-key={{ tailscale_auth_key | quote }}
-      changed_when: true
-      no_log: true
-      tags: [tailscale]
-
-    - name: Get Tailscale status
-      ansible.builtin.raw: pct exec {{ omni_vmid }} -- tailscale status --json | head -20
-      register: tailscale_status
-      changed_when: false
-      tags: [tailscale]
-
-    - name: Display completion message
-      ansible.builtin.debug:
-        msg:
-          - "=== Omni Provider Ready ==="
-          - "Hostname:   omni-provider"
-          - "VMID:       200"
-          - "IP:         192.168.3.10"
-          - "Tailscale:  Connected"
-          - "==========================="
-      tags: [tailscale]
-
-- name: Install Docker and deploy Omni Provider stack
-  hosts: foxtrot
-  gather_facts: false
-  vars:
-    omni_vmid: 200
-    omni_app_dir: /opt/omni-provider
-    local_files_dir: "{{ playbook_dir }}/../files/omni-provider"
-
-  tasks:
     # -------------------------------------------------------------------------
     # Install Docker via raw pct exec (modules would run on foxtrot itself)
     # -------------------------------------------------------------------------
@@ -176,33 +186,32 @@
       changed_when: true
       tags: [compose]
 
-    - name: Copy compose files to Proxmox host
-      ansible.builtin.copy:
-        src: "{{ local_files_dir }}/"
-        dest: /tmp/omni-provider/
-        mode: "0600"
+    # Sent over stdin, so no secret reaches foxtrot's disk or a command line
+    - name: Write the stack's files into the container
+      ansible.builtin.command:
+        argv: [pct, exec, "{{ omni_vmid }}", --, sh, -c, "umask 077 && cat > {{ omni_app_dir }}/{{ item.name }}"]
+        stdin: "{{ item.content }}"
+        stdin_add_newline: false
+      loop:
+        - name: compose.yml
+          content: "{{ omni_compose.content }}"
+        - name: config.yaml
+          content: |
+            proxmox:
+              url: "https://192.168.3.5:8006/api2/json"
+              username: {{ _proxmox_username.split('@')[0] | to_json }}
+              password: {{ _proxmox_password | to_json }}
+              realm: {{ (_proxmox_username ~ '@pam').split('@')[1] | to_json }}
+              insecureSkipVerify: true
+        - name: .env
+          content: |
+            TS_AUTHKEY={{ lookup('env', 'TAILSCALE_AUTH_KEY') }}
+            OMNI_SERVICE_ACCOUNT_KEY={{ _omni_service_account_key }}
+            PROVIDER_ID={{ omni_provider_id }}
+      loop_control:
+        label: "{{ item.name }}"
+      changed_when: true
       no_log: true
-      tags: [compose]
-
-    - name: Push compose.yml into container
-      ansible.builtin.raw: pct push {{ omni_vmid }} /tmp/omni-provider/compose.yml {{ omni_app_dir }}/compose.yml
-      changed_when: true
-      tags: [compose]
-
-    - name: Push config.yaml into container
-      ansible.builtin.raw: pct push {{ omni_vmid }} /tmp/omni-provider/config.yaml {{ omni_app_dir }}/config.yaml
-      changed_when: true
-      tags: [compose]
-
-    - name: Push .env into container
-      ansible.builtin.raw: pct push {{ omni_vmid }} /tmp/omni-provider/.env {{ omni_app_dir }}/.env
-      changed_when: true
-      tags: [compose]
-
-    - name: Clean up temp files on Proxmox host
-      ansible.builtin.file:
-        path: /tmp/omni-provider
-        state: absent
       tags: [compose]
 
     - name: Start Omni Provider stack
@@ -211,9 +220,23 @@
       changed_when: true
       tags: [compose]
 
-    - name: Wait for container to start
-      ansible.builtin.pause:
-        seconds: 5
+    # The provider signs in to Omni first and exits when that fails. So one that stays up is connected
+    - name: Check that the provider stays connected to Omni
+      ansible.builtin.command:
+        argv: [pct, exec, "{{ omni_vmid }}", --, bash, -s]
+        stdin: |
+          cd {{ omni_app_dir }} || exit 1
+          state() { docker inspect -f {% raw %}'{{.State.Status}} {{.State.StartedAt}}'{% endraw %} "$(docker compose ps -aq proxmox-provider)"; }
+          before=$(state)
+          sleep 45
+          [[ $before == running* && $before == "$(state)" ]] && exit 0
+          docker compose logs --no-log-prefix --tail 5 proxmox-provider
+          exit 1
+      register: omni_connected
+      changed_when: false
+      retries: 3
+      delay: 5
+      until: omni_connected is success
       tags: [compose]
 
     - name: Check container status
@@ -230,9 +253,9 @@
     - name: Display deployment complete
       ansible.builtin.debug:
         msg:
-          - "=== Omni Provider Stack Deployed ==="
+          - "=== Omni Provider Connected ==="
           - "Location:   {{ omni_app_dir }}"
-          - "Container:  omni-provider (VMID {{ omni_vmid }})"
-          - "Service:    proxmox-provider"
+          - "Container:  VMID {{ omni_vmid }}"
+          - "Provider:   {{ omni_provider_id }}"
           - "======================================"
       tags: [compose]
