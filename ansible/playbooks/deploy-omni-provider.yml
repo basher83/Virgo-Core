@@ -7,76 +7,65 @@
 #   uv run ansible-playbook playbooks/deploy-omni-provider.yml
 #
 # Environment:
-#   INFISICAL_UNIVERSAL_AUTH_CLIENT_ID/SECRET  required, for PROXMOX_API_TOKEN, PROXMOX_USERNAME and
-#                                              PROXMOX_PASSWORD in /matrix
-#   TAILSCALE_AUTH_KEY                         required: one-off, pre-approved, tagged tag:controller
-#   OMNI_SERVICE_ACCOUNT_KEY                   the infra provider key, unless it is in /matrix. The environment wins, and
-#                                              omnictl uses the same name for its own key. A new one comes from
-#                                              `omnictl infraprovider renewkey matrix-cluster`
+#   INFISICAL_UNIVERSAL_AUTH_CLIENT_ID/SECRET  required. The identity reads two Infisical projects, both in prod:
+#
+#     omni-scale, /provider: OMNI_SERVICE_ACCOUNT_KEY   the infra provider key. A new one comes from
+#                                                       `omnictl infraprovider renewkey matrix-cluster`
+#                            TS_AUTHKEY                 the secret of a Tailscale OAuth client with the scope auth_keys
+#                                                       and the tag tag:controller. It doesn't expire, and the playbook
+#                                                       makes a one-off auth key with it. An auth key works too, but it
+#                                                       lasts 90 days at most and can't be checked before it is used
+#                            FOXTROT_PROXMOX_USERNAME, FOXTROT_PROXMOX_PASSWORD
+#     Homelab, /matrix:      PROXMOX_API_TOKEN
+#
+#   A variable with the name of an omni-scale secret wins over the stored one. omnictl also uses the name
+#   OMNI_SERVICE_ACCOUNT_KEY, for its own key
 #
 # A second container, next to the live one, needs its own identity and an Omni key made for that provider ID:
 #   -e omni_vmid=... -e omni_hostname=... -e omni_ip=... -e omni_provider_id=...
+# With an OAuth client in TS_AUTHKEY, -e omni_tailscale_ephemeral=true makes its tailnet device leave by itself
 
 - name: Deploy Omni Provider LXC
   hosts: foxtrot
   gather_facts: false
   vars:
-    # Infisical configuration
-    infisical_project_id: '7b832220-24c0-45bc-a5f1-ce9794a31259'
-    infisical_env: 'prod'
-    infisical_path: '/matrix'
     # Container settings
     omni_vmid: 200
     omni_hostname: "omni-provider"
     omni_ip: "192.168.3.10"
     omni_provider_id: matrix-cluster
+    omni_tailscale_ephemeral: false
+    omni_secrets: [OMNI_SERVICE_ACCOUNT_KEY, TS_AUTHKEY, FOXTROT_PROXMOX_USERNAME, FOXTROT_PROXMOX_PASSWORD]
     # Omni-Scale owns the compose file. Move this commit to deploy a newer one
-    omni_scale_commit: ffc623639fd5de8376af1646f4b21424f70ef956
+    omni_scale_commit: 9a31b6c4f0903733b1d0214f9510bf7ab1288bbd
     omni_compose_url: >-
       https://raw.githubusercontent.com/basher83/Omni-Scale/{{ omni_scale_commit }}/proxmox-provider/compose.yml
 
   # A missing or wrong input stops the run here, before the container is created. The role reads PROXMOX_API_TOKEN,
   # also before it creates anything
   pre_tasks:
-    - name: See whether TAILSCALE_AUTH_KEY is set
-      ansible.builtin.set_fact:
-        _tailscale_key_ok: "{{ lookup('env', 'TAILSCALE_AUTH_KEY') | length > 0 }}"
-      no_log: true
+    - name: Get the provider's secrets
       tags: [deploy, compose]
-    - name: Require TAILSCALE_AUTH_KEY
-      ansible.builtin.assert:
-        that: _tailscale_key_ok
-        fail_msg: "Set TAILSCALE_AUTH_KEY. The top of this playbook says which kind of key. Nothing was changed."
-        quiet: true
-      tags: [deploy, compose]
-    - name: Read PROXMOX_USERNAME from Infisical
-      ansible.builtin.include_tasks:
-        file: "{{ playbook_dir }}/../tasks/infisical-secret-lookup.yml"
-        apply:
-          tags: [deploy, compose]
-      vars:
-        secret_name: PROXMOX_USERNAME
-        secret_var_name: _proxmox_username
-      tags: [deploy, compose]
-    - name: Read PROXMOX_PASSWORD from Infisical
-      ansible.builtin.include_tasks:
-        file: "{{ playbook_dir }}/../tasks/infisical-secret-lookup.yml"
-        apply:
-          tags: [deploy, compose]
-      vars:
-        secret_name: PROXMOX_PASSWORD
-        secret_var_name: _proxmox_password
-      tags: [deploy, compose]
-    - name: Read OMNI_SERVICE_ACCOUNT_KEY from the environment or Infisical
-      ansible.builtin.include_tasks:
-        file: "{{ playbook_dir }}/../tasks/infisical-secret-lookup.yml"
-        apply:
-          tags: [deploy, compose]
-      vars:
-        secret_name: OMNI_SERVICE_ACCOUNT_KEY
-        secret_var_name: _omni_service_account_key
-        fallback_env_var: OMNI_SERVICE_ACCOUNT_KEY
-      tags: [deploy, compose]
+      block:
+        - name: Read the provider's secrets from the environment or Infisical
+          ansible.builtin.include_tasks:
+            file: "{{ playbook_dir }}/../tasks/infisical-secret-lookup.yml"
+            apply:
+              tags: [deploy, compose]
+          vars:
+            infisical_project_id: d1f225f7-2aad-4d44-a9f5-30d50fb1d62b  # omni-scale
+            infisical_path: /provider
+            secret_name: "{{ item }}"
+            secret_var_name: "_{{ item | lower }}"
+            fallback_env_var: "{{ item }}"
+          loop: "{{ omni_secrets }}"
+      rescue:
+        - name: Say which secret is missing
+          ansible.builtin.fail:
+            msg: >-
+              Got no {% for name in omni_secrets if not vars['_' ~ name | lower] | default('') %}{{ name if loop.first }}{% endfor %}
+              from the environment or from /provider in Infisical's omni-scale project. Is it there, and can the identity in
+              INFISICAL_UNIVERSAL_AUTH_CLIENT_ID view that project? Nothing was changed.
     # The key is base64 of {"name": ..., "pgp_key": ...}. Omni refuses a key made for another provider ID
     - name: See whether the Omni key is whole and made for this provider ID
       ansible.builtin.set_fact:
@@ -99,8 +88,8 @@
         method: POST
         body_format: form-urlencoded
         body:
-          username: "{{ _proxmox_username ~ ('' if '@' in _proxmox_username else '@pam') }}"
-          password: "{{ _proxmox_password }}"
+          username: "{{ _foxtrot_proxmox_username ~ ('' if '@' in _foxtrot_proxmox_username else '@pam') }}"
+          password: "{{ _foxtrot_proxmox_password }}"
         ca_path: /etc/pve/pve-root-ca.pem
         status_code: [200, 401]
       register: _proxmox_login
@@ -112,7 +101,7 @@
       ansible.builtin.assert:
         that: _proxmox_login.status == 200
         fail_msg: >-
-          Proxmox refused PROXMOX_USERNAME and PROXMOX_PASSWORD from {{ infisical_path }}. Nothing was changed.
+          Proxmox refused FOXTROT_PROXMOX_USERNAME and FOXTROT_PROXMOX_PASSWORD. Nothing was changed.
         quiet: true
       tags: [deploy, compose]
     - name: Get the compose file from Omni-Scale
@@ -122,6 +111,54 @@
       register: omni_compose
       check_mode: false
       tags: [deploy, compose]
+    # Last, so that no key is made for a run that stops above. Tailscale reads the client's ID from its secret
+    - name: Make a one-off Tailscale key
+      when: _ts_authkey is match('tskey-client-') and not ansible_check_mode
+      tags: [deploy, compose]
+      block:
+        - name: Sign in to Tailscale's API with the OAuth client
+          ansible.builtin.uri:
+            url: https://api.tailscale.com/api/v2/oauth/token
+            method: POST
+            body_format: form-urlencoded
+            body:
+              client_id: "{{ _ts_authkey.split('-')[2] }}"
+              client_secret: "{{ _ts_authkey.split('?')[0] }}"
+          register: _ts_token
+          no_log: true
+          delegate_to: localhost
+          become: false
+        - name: Make the key
+          ansible.builtin.uri:
+            url: https://api.tailscale.com/api/v2/tailnet/-/keys
+            method: POST
+            headers:
+              Authorization: "Bearer {{ _ts_token.json.access_token }}"
+            body_format: json
+            body:
+              description: "{{ omni_hostname }}"
+              expirySeconds: 3600
+              capabilities:
+                devices:
+                  create:
+                    reusable: false
+                    ephemeral: "{{ omni_tailscale_ephemeral | bool }}"
+                    preauthorized: true
+                    tags: ["tag:controller"]
+          register: _ts_key
+          no_log: true
+          delegate_to: localhost
+          become: false
+        - name: Use the one-off key
+          ansible.builtin.set_fact:
+            _ts_authkey: "{{ _ts_key.json.key }}"
+          no_log: true
+      rescue:
+        - name: Say that Tailscale made no key
+          ansible.builtin.fail:
+            msg: >-
+              Tailscale made no key with the OAuth client in TS_AUTHKEY. Does the client still exist, with the scope
+              auth_keys and the tag tag:controller? No container was created or changed.
 
   tasks:
     - name: Deploy omni-provider container
@@ -246,13 +283,13 @@
           content: |
             proxmox:
               url: "https://192.168.3.5:8006/api2/json"
-              username: {{ _proxmox_username.split('@')[0] | to_json }}
-              password: {{ _proxmox_password | to_json }}
-              realm: {{ (_proxmox_username ~ '@pam').split('@')[1] | to_json }}
+              username: {{ _foxtrot_proxmox_username.split('@')[0] | to_json }}
+              password: {{ _foxtrot_proxmox_password | to_json }}
+              realm: {{ (_foxtrot_proxmox_username ~ '@pam').split('@')[1] | to_json }}
               insecureSkipVerify: true
         - name: .env
           content: |
-            TS_AUTHKEY={{ lookup('env', 'TAILSCALE_AUTH_KEY') }}
+            TS_AUTHKEY={{ _ts_authkey }}
             OMNI_SERVICE_ACCOUNT_KEY={{ _omni_service_account_key }}
             PROVIDER_ID={{ omni_provider_id }}
       loop_control:
@@ -264,7 +301,11 @@
     # Recreated even when only a file changed, so the check below watches a fresh start
     - name: Start Omni Provider stack
       ansible.builtin.raw: |
-        pct exec {{ omni_vmid }} -- bash -c 'cd {{ omni_app_dir }} && docker compose up -d --force-recreate'
+        pct exec {{ omni_vmid }} -- bash -c 'cd {{ omni_app_dir }} && docker compose up -d --force-recreate' || {
+          echo "If worker-tailscale is what failed, Tailscale most likely refused the key: used, expired or revoked."
+          echo "Set TS_AUTHKEY to a new one-off, pre-approved key tagged tag:controller and run this again."
+          exit 1
+        }
       changed_when: true
       tags: [compose]
 
