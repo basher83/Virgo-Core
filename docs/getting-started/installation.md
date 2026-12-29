@@ -118,13 +118,14 @@ Follow browser authentication flow.
 
 **Set Infisical project**:
 
-Edit `.infisical.json` with your project ID:
+Edit `.infisical.yaml` with your project ID. It needs Infisical CLI 0.44.8 or later (`infisical --version`):
 
-```json
-{
-  "workspaceId": "your-workspace-id",
-  "defaultEnvironment": "prod"
-}
+```yaml
+version: 1
+general: {}
+secrets-management:
+  project-id: your-project-id
+  environment: prod
 ```
 
 **Verify**:

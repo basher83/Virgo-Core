@@ -151,6 +151,6 @@ indent_size = 2
 # ============================================================================
 # Infisical configuration
 # ============================================================================
-[.infisical.json]
+[.infisical.yaml]
 indent_style = space
 indent_size = 2
