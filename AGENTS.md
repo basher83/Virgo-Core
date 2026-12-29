@@ -41,6 +41,8 @@ Operational patterns:
   `ansible/` may need a host entry in `~/.ssh/config`. Without one, a bare name such as `mable` resolves to Tailscale, so
   `ssh mable` doesn't test the route Ansible takes.
 - Keys come from the controller's SSH agent, which is 1Password on the operator's Macs.
+- On macOS, start Ansible through `mise run`, `mise exec --` or a shell where mise is active. `.mise.toml` sets
+  `OBJC_DISABLE_INITIALIZE_FORK_SAFETY`, and macOS kills Infisical lookups without it.
 - Set `no_log` on every task that handles a secret. Without it, `--diff` can print the file that a task writes.
 
 ## Checks on a pull request

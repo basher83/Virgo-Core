@@ -26,6 +26,8 @@ uv = "0.14.0"
 
 [env]
 _.python.venv = { path = ".venv", create = true }  # create the venv if it doesn't exist
+# macOS kills an Ansible worker that looks up a secret in Infisical unless this is set. Linux ignores it.
+OBJC_DISABLE_INITIALIZE_FORK_SAFETY = "YES"
 
 [tasks.setup]
 description = "Set up complete development environment"
