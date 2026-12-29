@@ -19,8 +19,8 @@ New to Virgo-Core? Read these documents in order:
   Ansible, and Infisical
 - **[getting-started/first-deployment.md](getting-started/first-deployment.md)** - Deploy a three-node Proxmox cluster
   with CEPH storage
-- **[getting-started/agent-vm-claude-desktop.md](getting-started/agent-vm-claude-desktop.md)** - Run Claude Code on the
-  agent VM from Claude Desktop on a Mac
+- **[getting-started/agent-vm.md](getting-started/agent-vm.md)** - Start and steer Claude Code sessions on the agent VM
+  from a phone, a browser or Claude Desktop
 
 ## Infrastructure
 
