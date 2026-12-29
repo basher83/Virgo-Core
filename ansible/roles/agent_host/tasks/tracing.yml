@@ -26,11 +26,6 @@
     _wired: >-
       {{ _status.harnesses | default([]) | selectattr('registered', 'equalto', true)
          | selectattr('endpoint', 'equalto', agent_host_phoenix_endpoint) | list }}
-- name: "tracing | Say what a dry run leaves out"
-  ansible.builtin.debug:
-    msg: "A real run would register {{ _agent_host_untraced | join(' and ') }} with {{ agent_host_phoenix_endpoint }}."
-  changed_when: true
-  when: ansible_check_mode and _agent_host_untraced | length > 0
 - name: "tracing | Register Claude Code and Codex"
   ansible.builtin.command: >-
     {{ _agent_host_account.home }}/.arize/harness/install.sh {{ item }}
@@ -46,21 +41,33 @@
 # So these two are set here, from what the harness reports once both agents are registered.
 - name: "tracing | Look again"
   ansible.builtin.include_tasks: tracing-state.yml
+- name: "tracing | List what is switched off"
+  ansible.builtin.set_fact:
+    _agent_host_paused: "{{ _status.harnesses | default([]) | rejectattr('tracing.enabled') | map(attribute='name') }}"
+    _agent_host_left_out: >-
+      {{ ['prompts', 'tool_details', 'tool_content']
+         | difference(_status.logging | default({}, true) | dict2items | selectattr('value') | map(attribute='key')) }}
+  vars:
+    _status: "{{ _agent_host_harness.results[1].stdout | default('{}', true) | from_json }}"
+- name: "tracing | Say what a dry run leaves out"
+  ansible.builtin.debug:
+    msg:
+      - "A real run would register with {{ agent_host_phoenix_endpoint }}: {{ _agent_host_untraced }}"
+      - "It would switch tracing on for: {{ _agent_host_paused }}"
+      - "It would add to the traces: {{ _agent_host_left_out }}"
+  changed_when: true
+  when: ansible_check_mode and (_agent_host_untraced + _agent_host_paused + _agent_host_left_out) | length > 0
 - name: "tracing | Switch tracing on for each agent"
   ansible.builtin.command: >-
     {{ _agent_host_account.home }}/.arize/harness/venv/bin/arize-harness enable-tracing {{ item }}
   become: true
   become_user: "{{ agent_host_user }}"
   changed_when: true
-  loop: "{{ _status.harnesses | default([]) | rejectattr('tracing.enabled') | map(attribute='name') }}"
-  vars: &status
-    _status: "{{ _agent_host_harness.results[1].stdout | default('{}', true) | from_json }}"
+  loop: "{{ _agent_host_paused }}"
 - name: "tracing | Put prompts and tool output in the traces"
   ansible.builtin.command: >-
     {{ _agent_host_account.home }}/.arize/harness/venv/bin/python -m core.config set logging.{{ item }} true
   become: true
   become_user: "{{ agent_host_user }}"
   changed_when: true
-  loop: [prompts, tool_details, tool_content]
-  when: not (_status.logging | default({}, true))[item] | default(false)
-  vars: *status
+  loop: "{{ _agent_host_left_out }}"

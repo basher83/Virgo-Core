@@ -141,7 +141,7 @@ the output `agent-mable`. If it doesn't, see [When something fails](#when-someth
 - **Several at once:** each session you start gets its own Git worktree, so they don't edit each other's files. The
   session the service opened works in `~/repos/my-repo` itself.
 - **What a new one starts from:** the default branch as last fetched, which can be a day old. If you have just merged
-  something, ask it to fetch first. Uncommitted files aren't there. Ignored ones such as `.env` come along only if the
+  something, ask it to fetch and rebase first. Uncommitted files aren't there. Ignored ones such as `.env` come along only if the
   repository lists them in `.worktreeinclude`.
 - **Limit:** a repository's service holds five sessions, which may include the one it opened. Archive the ones you're
   done with.

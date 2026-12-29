@@ -8,8 +8,8 @@ It installs compilers, mise, Claude Code, Codex, Tailscale and Rex, and creates 
 [defaults/main.yml](defaults/main.yml).
 
 Every Claude Code and Codex session is traced to Phoenix, with its prompts, tool commands and tool output. No variable
-turns that off, and a run switches it back on if an agent has switched it off. A run stops before it changes the guest
-if the VM can't deliver traces.
+turns that off, and a run switches it back on if an agent has switched it off. If a VM on the tailnet can't deliver
+traces, a run stops before it changes anything there.
 
 The `agent` user is in the `docker` group, which amounts to root on the VM. The VM is the security boundary, so keep
 credentials with wider access off it.
@@ -44,10 +44,12 @@ says so before it creates anything.
 - To give the VM a GitHub login without typing one in, put a fine-grained token in Infisical under `/quantum`, limited
   to the build repositories, and set `agent_host_github_token_secret` to its name.
 
-Each run gives the `agent` user the Git name and email from your global Git config on the machine that runs the playbook.
+Each run gives the `agent` user the Git name and email from your global Git config on the machine that runs the
+playbook. If that has none, the VM keeps what it had, and an agent on a new VM can't commit. In that case, set
+`agent_host_git_name` and `agent_host_git_email`.
 
-The VM reaches Phoenix over the tailnet, so on a new VM that check runs right after the join. Without
-`TAILSCALE_AUTH_KEY`, a new VM isn't created at all.
+The VM reaches Phoenix over the tailnet, so a VM that hasn't joined gets its user and tools first, and is checked right
+after the join. Without `TAILSCALE_AUTH_KEY`, a new VM isn't created at all.
 
 A dry run (`--check`) covers the guest only after one real run has finished. Before that it checks the VM and says
 where it stopped.
