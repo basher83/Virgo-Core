@@ -113,7 +113,7 @@ mise run full-check  # MUST pass before pushing
 | Issue | Solution |
 |-------|----------|
 | `mise: command not found` | Use manual commands (see "Commands" section) |
-| Ansible connection refused | Check SSH config, verify `ansible_user`, ensure SSH keys deployed |
+| Ansible connection refused | Check that the controller can reach the host's `ansible_host` address in `inventory/hosts.yml`, that its SSH agent is unlocked, and that SSH keys are deployed |
 | yamllint line-length warnings | Acceptable per `.ansible-lint` skip_list |
 | ansible-lint failures | Review `.ansible-lint` skip_list; fix genuine issues (must reach zero violations) |
 

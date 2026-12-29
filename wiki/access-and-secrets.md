@@ -1,7 +1,7 @@
 ---
 title: "SSH, automation accounts and secrets"
 created: "2026-09-11"
-updated: "2026-09-11"
+updated: "2026-12-29"
 type: "concept"
 tags: ["virgo-core"]
 sources: ["CLAUDE.md", "ansible/ansible.cfg", "ansible/playbooks/create-ansible-user.yml", "ansible/roles/system_user/templates/sudoers.j2", "ansible/roles/system_user/tasks/ssh_keys.yml", "ansible/tasks/infisical-secret-lookup.yml"]
@@ -13,7 +13,7 @@ source_revision: "166734f0c4ad5169d7140b5177e315118edfa578"
 
 ## Documented controller model
 
-`CLAUDE.md` describes modular controller SSH configuration under `~/.ssh/config.d/` and 1Password-managed keys. Hostname aliases are intended to keep connection details out of inventory. This documents the existing controller convention; it does not configure a fresh controller or prove it has those files or an unlocked agent. [Source: CLAUDE.md]
+`CLAUDE.md` puts each host's LAN address, the remote user and the SSH arguments in `ansible/inventory/`, and leaves the keys to the controller's SSH agent (1Password on the operator's Macs). It replaced the per-host files under `~/.ssh/config.d/` that the pinned revision describes ([issue 155](https://github.com/basher83/Virgo-Core/issues/155)). This does not configure a fresh controller or prove it has a route to the LAN or an unlocked agent. [Source: CLAUDE.md]
 
 ## Existing ansible-account pattern
 

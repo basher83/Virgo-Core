@@ -4,6 +4,8 @@
 # Ansible Connection Settings
 # =============================================================================
 ansible_user: ansible
+# Offer every key the SSH agent holds, even when the controller's SSH config sets IdentitiesOnly yes
+ansible_ssh_common_args: -o IdentitiesOnly=no
 ansible_python_interpreter: /usr/bin/python3
 ansible_become: true
 ansible_become_method: sudo
