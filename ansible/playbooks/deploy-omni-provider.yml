@@ -10,7 +10,8 @@
 #   INFISICAL_UNIVERSAL_AUTH_CLIENT_ID/SECRET  required, for PROXMOX_API_TOKEN, PROXMOX_USERNAME and
 #                                              PROXMOX_PASSWORD in /matrix
 #   TAILSCALE_AUTH_KEY                         required: one-off, pre-approved, tagged tag:controller
-#   OMNI_SERVICE_ACCOUNT_KEY                   the infra provider key, unless it is in /matrix. A new one comes from
+#   OMNI_SERVICE_ACCOUNT_KEY                   the infra provider key, unless it is in /matrix. The environment wins, and
+#                                              omnictl uses the same name for its own key. A new one comes from
 #                                              `omnictl infraprovider renewkey matrix-cluster`
 #
 # A second container, next to the live one, needs its own identity and an Omni key made for that provider ID:
@@ -28,53 +29,89 @@
     omni_vmid: 200
     omni_hostname: "omni-provider"
     omni_ip: "192.168.3.10"
+    omni_provider_id: matrix-cluster
     # Omni-Scale owns the compose file. Move this commit to deploy a newer one
-    omni_scale_commit: 2054c89e6469588b89a2cfad680ee0fabd6c55b8
+    omni_scale_commit: ffc623639fd5de8376af1646f4b21424f70ef956
     omni_compose_url: >-
       https://raw.githubusercontent.com/basher83/Omni-Scale/{{ omni_scale_commit }}/proxmox-provider/compose.yml
 
-  # Every input is read here, so a missing one stops the run before the container is created
+  # A missing or wrong input stops the run here, before the container is created. The role reads PROXMOX_API_TOKEN,
+  # also before it creates anything
   pre_tasks:
     - name: Require TAILSCALE_AUTH_KEY
       ansible.builtin.assert:
         that: lookup('env', 'TAILSCALE_AUTH_KEY') | length > 0
         fail_msg: "Set TAILSCALE_AUTH_KEY. The top of this playbook says which kind of key. Nothing was changed."
         quiet: true
-      tags: [always]
+      tags: [deploy, compose]
     - name: Read PROXMOX_USERNAME from Infisical
       ansible.builtin.include_tasks:
         file: "{{ playbook_dir }}/../tasks/infisical-secret-lookup.yml"
         apply:
-          tags: [always]
+          tags: [deploy, compose]
       vars:
         secret_name: PROXMOX_USERNAME
         secret_var_name: _proxmox_username
-      tags: [always]
+      tags: [deploy, compose]
     - name: Read PROXMOX_PASSWORD from Infisical
       ansible.builtin.include_tasks:
         file: "{{ playbook_dir }}/../tasks/infisical-secret-lookup.yml"
         apply:
-          tags: [always]
+          tags: [deploy, compose]
       vars:
         secret_name: PROXMOX_PASSWORD
         secret_var_name: _proxmox_password
-      tags: [always]
+      tags: [deploy, compose]
     - name: Read OMNI_SERVICE_ACCOUNT_KEY from the environment or Infisical
       ansible.builtin.include_tasks:
         file: "{{ playbook_dir }}/../tasks/infisical-secret-lookup.yml"
         apply:
-          tags: [always]
+          tags: [deploy, compose]
       vars:
         secret_name: OMNI_SERVICE_ACCOUNT_KEY
         secret_var_name: _omni_service_account_key
         fallback_env_var: OMNI_SERVICE_ACCOUNT_KEY
-      tags: [always]
+      tags: [deploy, compose]
+    # The key is base64 of {"name": ..., "pgp_key": ...}. Omni refuses a key made for another provider ID
+    - name: Require an Omni key made for this provider ID
+      ansible.builtin.assert:
+        that:
+          - _omni_service_account_key is match('[A-Za-z0-9+/]+=*$')
+          - _omni_service_account_key | b64decode is search('"name":\s*"infra-provider:' ~ omni_provider_id ~ '"')
+        fail_msg: >-
+          OMNI_SERVICE_ACCOUNT_KEY is not the infra provider key of {{ omni_provider_id }}.
+          The top of this playbook says how to make one. Nothing was changed.
+        quiet: true
+      tags: [deploy, compose]
+    - name: Try the provider's Proxmox login
+      ansible.builtin.uri:
+        url: https://192.168.3.5:8006/api2/json/access/ticket
+        method: POST
+        body_format: form-urlencoded
+        body:
+          username: "{{ _proxmox_username ~ ('' if '@' in _proxmox_username else '@pam') }}"
+          password: "{{ _proxmox_password }}"
+        ca_path: /etc/pve/pve-root-ca.pem
+        status_code: [200, 401]
+      register: _proxmox_login
+      check_mode: false
+      changed_when: false
+      no_log: true
+      tags: [deploy, compose]
+    - name: Require a login that Proxmox accepts
+      ansible.builtin.assert:
+        that: _proxmox_login.status == 200
+        fail_msg: >-
+          Proxmox refused PROXMOX_USERNAME and PROXMOX_PASSWORD from {{ infisical_path }}. Nothing was changed.
+        quiet: true
+      tags: [deploy, compose]
     - name: Get the compose file from Omni-Scale
       ansible.builtin.uri:
         url: "{{ omni_compose_url }}"
         return_content: true
       register: omni_compose
-      tags: [always]
+      check_mode: false
+      tags: [deploy, compose]
 
   tasks:
     - name: Deploy omni-provider container
@@ -186,7 +223,7 @@
       changed_when: true
       tags: [compose]
 
-    # Sent over stdin, so no secret reaches foxtrot's disk or a command line
+    # Sent over stdin, so writing them puts no secret on foxtrot's disk or a command line
     - name: Write the stack's files into the container
       ansible.builtin.command:
         argv: [pct, exec, "{{ omni_vmid }}", --, sh, -c, "umask 077 && cat > {{ omni_app_dir }}/{{ item.name }}"]
@@ -214,14 +251,15 @@
       no_log: true
       tags: [compose]
 
+    # Recreated even when only a file changed, so the check below watches a fresh start
     - name: Start Omni Provider stack
       ansible.builtin.raw: |
-        pct exec {{ omni_vmid }} -- bash -c 'cd {{ omni_app_dir }} && docker compose up -d'
+        pct exec {{ omni_vmid }} -- bash -c 'cd {{ omni_app_dir }} && docker compose up -d --force-recreate'
       changed_when: true
       tags: [compose]
 
-    # The provider signs in to Omni first and exits when that fails. So one that stays up is connected
-    - name: Check that the provider stays connected to Omni
+    # The provider signs in to Omni first and exits when that fails, so one that starts and stays up got in
+    - name: Check that the provider connects to Omni
       ansible.builtin.command:
         argv: [pct, exec, "{{ omni_vmid }}", --, bash, -s]
         stdin: |
