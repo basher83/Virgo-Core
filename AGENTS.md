@@ -86,6 +86,6 @@ When updating docs:
 
 - `docs/README.md` — start here / documentation index.
 - `docs/ARCHITECTURE.md` — infrastructure reference.
-- `docs/core/goals.md` — goals and roadmap.
-- `docs/core/netbox-powerdns.md` — planned NetBox/PowerDNS architecture.
+- `docs/core/goals.md` — project goals and v1.0.0 results.
+- `docs/core/netbox-powerdns.md` — NetBox/PowerDNS background; planned, not deployed.
 - `docs/history/archive/2025-11-v1.0/ansible-migration-plan.md` — historical Ansible migration plan.

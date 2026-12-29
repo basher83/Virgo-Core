@@ -196,5 +196,5 @@ Original cluster with mixed workloads. Planned for migration or sunset.
 
 - [ARCHITECTURE.md](../ARCHITECTURE.md) - Detailed hardware and network specs
 - [Switch Topology](switch-topology.md) - Port-level connections
-- [IPAM/DNS Design](../history/plans/2025-11-25-ipam-dns-stack-design.md) - NetBox + PowerDNS architecture
+- [IPAM/DNS Design](../design/2025-11-25-ipam-dns-stack-design.md) - NetBox + PowerDNS architecture
 - [ADR-0001](../decisions/0001-powerdns-over-unifi-dns.md) - PowerDNS decision rationale

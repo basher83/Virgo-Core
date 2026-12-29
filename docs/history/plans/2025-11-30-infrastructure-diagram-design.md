@@ -108,4 +108,4 @@ After extraction, archive or delete `docs/brainstorming/planning-30-nov-2025.md`
 
 - [ARCHITECTURE.md](../../ARCHITECTURE.md) - Hardware and network specs
 - [switch-topology-30-nov-2025.md](../../diagrams/switch-topology.md) - Port-level connections
-- [2025-11-25-ipam-dns-stack-design.md](2025-11-25-ipam-dns-stack-design.md) - NetBox + PowerDNS design
+- [2025-11-25-ipam-dns-stack-design.md](../../design/2025-11-25-ipam-dns-stack-design.md) - NetBox + PowerDNS design

@@ -25,11 +25,14 @@ New to Virgo-Core? Read these documents in order:
 ## Infrastructure
 
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** - Hardware, network, and storage specifications for all three clusters
-- **[diagrams/infrastructure-overview.md](diagrams/infrastructure-overview.md)** - Topology diagrams and what runs where
+- **[diagrams/infrastructure-overview.md](diagrams/infrastructure-overview.md)** - Topology diagrams. For what
+  runs where, use [ARCHITECTURE.md](ARCHITECTURE.md)
 - **[diagrams/switch-topology.md](diagrams/switch-topology.md)** - Switch ports, link speeds, and VLANs per node
 - **[decisions/](decisions/README.md)** - Architecture decision records
-- **[core/goals.md](core/goals.md)** - Project goals, as met by v1.0.0 in November 2025
-- **[core/netbox-powerdns.md](core/netbox-powerdns.md)** - NetBox and PowerDNS design. Planned, not deployed
+- **[core/goals.md](core/goals.md)** - Project goals and v1.0.0 results, November 2025
+- **[design/2025-11-25-ipam-dns-stack-design.md](design/2025-11-25-ipam-dns-stack-design.md)** - Approved design for
+  NetBox and PowerDNS. Not built yet
+- **[core/netbox-powerdns.md](core/netbox-powerdns.md)** - Background on NetBox with PowerDNS
 
 ## Ansible Design
 
@@ -67,6 +70,7 @@ The other roles have only the README in their own folder.
 When creating new documentation:
 
 1. Place it in the folder that fits: `getting-started/`, `core/`, `design/`, `diagrams/`, `decisions/`, or `roles/`
-2. Place a dated document, such as a plan or a review, in the matching folder under `history/`
-3. Follow Strunk and White's *Elements of Style*: active voice, positive form, concrete language, no needless words
-4. Add current pages to this index
+2. Place a plan that is still to be built in `design/`, and move it to `history/plans/` once it is done or dropped
+3. Place other dated documents, such as reviews and audits, in the matching folder under `history/`
+4. Follow Strunk and White's *Elements of Style*: active voice, positive form, concrete language, no needless words
+5. Add current pages to this index

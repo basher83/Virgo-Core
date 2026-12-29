@@ -18,7 +18,7 @@ This document outlines the roadmap and objectives for Virgo-Core infrastructure 
     - [x] Manage corosync configuration `/etc/corosync/corosync.conf` - `proxmox_cluster` role
     - [x] Manage hosts configuration `/etc/hosts` - `proxmox_cluster` role
     - [x] VLAN configuration - `proxmox_network` role with VLAN-aware bridges
-    - [x] DNS configuration - NetBox + PowerDNS integration (see [netbox-powerdns.md](netbox-powerdns.md))
+    - [ ] DNS configuration - NetBox + PowerDNS integration, planned and not deployed (see [netbox-powerdns.md](netbox-powerdns.md))
 
   - [x] PVE storage configuration
     - [x] CEPH cluster configuration and management - `proxmox_ceph` role
@@ -28,7 +28,7 @@ This document outlines the roadmap and objectives for Virgo-Core infrastructure 
 
 ## v1.0.0 Achievements
 
-All core infrastructure goals achieved as of 2025-11-17:
+All core infrastructure goals except DNS achieved as of 2025-11-17:
 
 - **6 production-ready Ansible roles** - system_user, proxmox_access, proxmox_network, proxmox_repository, proxmox_cluster, proxmox_ceph
 - **Zero ansible-lint violations** - Production profile passed

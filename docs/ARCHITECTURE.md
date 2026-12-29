@@ -222,6 +222,8 @@ Matrix cluster initialization is automated via `ansible/playbooks/initialize-mat
 
 ### Example Node Configuration
 
+A snapshot of Foxtrot. The configured values are in `ansible/inventory/group_vars/matrix_cluster.yml`.
+
 #### Foxtrot - /etc/network/interfaces
 
 ```bash
@@ -792,8 +794,8 @@ all
 
 ### Related Documentation
 
-- [Goals](core/goals.md) - Project roadmap
-- [NetBox + PowerDNS](core/netbox-powerdns.md) - DNS/IPAM integration
+- [Goals](core/goals.md) - Project goals and v1.0.0 results
+- [NetBox + PowerDNS](core/netbox-powerdns.md) - DNS/IPAM background, not deployed
 - [Ansible Role Design](design/ansible-role-design.md) - Role architecture patterns
 - [Ansible Playbook Design](design/ansible-playbook-design.md) - Playbook patterns
 - [Inventory Reorganization Checklist](./history/brainstorming/inventory-reorganization-checklist.md) - Cluster information gathering notes

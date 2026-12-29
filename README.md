@@ -224,10 +224,10 @@ Detailed documentation covers all aspects of the project:
 
 - **[docs/README.md](docs/README.md)**: Documentation index
 - **[ARCHITECTURE.md](docs/ARCHITECTURE.md)**: Hardware specifications, network architecture, CEPH configuration
-- **[goals.md](docs/core/goals.md)**: Project objectives and roadmap
+- **[goals.md](docs/core/goals.md)**: Project goals and v1.0.0 results
 - **[ansible-migration-plan.md](docs/history/archive/2025-11-v1.0/ansible-migration-plan.md)**: Role development strategy
 - **[ansible-migration-completion.md](docs/history/archive/2025-11-v1.0/ansible-migration-completion.md)**: Migration results and metrics
-- **[netbox-powerdns.md](docs/core/netbox-powerdns.md)**: DNS and IPAM integration architecture
+- **[netbox-powerdns.md](docs/core/netbox-powerdns.md)**: Background on DNS and IPAM integration, not deployed
 
 ## Development Workflow
 
