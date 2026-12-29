@@ -112,8 +112,13 @@
       check_mode: false
       tags: [deploy, compose]
     # Last, so that no key is made for a run that stops above. Tailscale reads the client's ID from its secret
+    - name: See whether TS_AUTHKEY is an OAuth client
+      ansible.builtin.set_fact:
+        _ts_is_client: "{{ _ts_authkey is match('tskey-client-') }}"
+      no_log: true
+      tags: [compose]
     - name: Make a one-off Tailscale key
-      when: _ts_authkey is match('tskey-client-') and not ansible_check_mode
+      when: _ts_is_client and not ansible_check_mode
       tags: [compose]
       block:
         - name: Sign in to Tailscale's API with the OAuth client
