@@ -52,11 +52,14 @@ agent_host_rex_key_sha256: 07a92e758ac2fc189efa17c24bf3df70d75e4216f6c262283a5c8
 agent_host_tailscale_auth_key: "{{ lookup('ansible.builtin.env', 'TAILSCALE_AUTH_KEY') }}"
 agent_host_tailscale_ssh: true
 
-# Phoenix tracing for Claude Code and Codex. Empty endpoint skips it.
-agent_host_phoenix_endpoint: ""
+# Every Claude Code and Codex session is traced here, with its prompts and tool output.
+# The run stops when this is empty or the VM can't reach it.
+agent_host_phoenix_endpoint: https://phoenix.tailfb3ea.ts.net
 agent_host_tracing_version: v0.1.3
-# Send prompt text, tool commands and tool output, not only timings and token counts
-agent_host_tracing_content: false
+
+# Identity on the agent user's commits: your global one on the machine that runs Ansible. Empty changes nothing.
+agent_host_git_name: "{{ lookup('ansible.builtin.pipe', 'git config --global --get user.name || true') }}"
+agent_host_git_email: "{{ lookup('ansible.builtin.pipe', 'git config --global --get user.email || true') }}"
 
 # GitHub token for the agent user: a fine-grained token limited to the build
 # repositories. Name of an Infisical secret; empty skips it.

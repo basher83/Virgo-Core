@@ -15,6 +15,8 @@
         msg: "{{ inventory_hostname }} has not been configured yet, so everything in this role would change."
     - name: "agent_host | End the dry run for this host"
       ansible.builtin.meta: end_host
+- name: "agent_host | Stop before any change when sessions here couldn't be traced"
+  ansible.builtin.include_tasks: preflight.yml
 - name: "agent_host | Create the agent user"
   ansible.builtin.include_tasks: user.yml
 - name: "agent_host | Install packages and agents"
@@ -23,12 +25,14 @@
   ansible.builtin.include_tasks: tools.yml
 - name: "agent_host | Join the tailnet"
   ansible.builtin.include_tasks: tailscale.yml
+- name: "agent_host | Check Phoenix from a VM that has just joined"
+  ansible.builtin.include_tasks: phoenix.yml
+  when: not _agent_host_joined and not ansible_check_mode
 - name: "agent_host | Sign in to GitHub"
   ansible.builtin.include_tasks: github.yml
   when: agent_host_github_token_secret | length > 0
 - name: "agent_host | Trace sessions to Phoenix"
   ansible.builtin.include_tasks: tracing.yml
-  when: agent_host_phoenix_endpoint | length > 0
 - name: "agent_host | Record a finished run"
   ansible.builtin.copy:
     content: "Managed by Ansible - agent_host role finished here at least once\n"

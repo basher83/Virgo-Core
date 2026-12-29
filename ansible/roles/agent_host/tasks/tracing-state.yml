@@ -1,0 +1,10 @@
+# tasks/tracing-state.yml - What the tracing harness says about itself, or nothing when it isn't there
+- name: "tracing | Read what is set up now"
+  ansible.builtin.command: "{{ _agent_host_account.home }}/.arize/harness/venv/bin/arize-harness {{ item }}"
+  become: true
+  become_user: "{{ agent_host_user }}"
+  register: _agent_host_harness
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  loop: [--version, status --json]

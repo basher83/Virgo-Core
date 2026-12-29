@@ -1,0 +1,25 @@
+# tasks/preflight.yml - Stop before any change when sessions here couldn't be traced
+- name: "preflight | Require a Phoenix address"
+  ansible.builtin.assert:
+    that: agent_host_phoenix_endpoint | length > 0
+    fail_msg: "Every session on this VM has to be traced. Set agent_host_phoenix_endpoint. Nothing on it was changed."
+    quiet: true
+- name: "preflight | Read the tailnet connection"
+  ansible.builtin.command: tailscale status --json
+  register: _agent_host_tailscale
+  changed_when: false
+  failed_when: false
+  check_mode: false
+- name: "preflight | Note whether the VM had joined the tailnet"
+  ansible.builtin.set_fact:
+    _agent_host_joined: "{{ _status.BackendState | default('') == 'Running' }}"
+  vars:
+    _status: "{{ _agent_host_tailscale.stdout | default('{}', true) | from_json }}"
+- name: "preflight | Require a way onto the tailnet"
+  ansible.builtin.assert:
+    that: _agent_host_joined or agent_host_tailscale_auth_key | length > 0
+    fail_msg: "The VM can't reach Phoenix off the tailnet. Set TAILSCALE_AUTH_KEY. Nothing on it was changed."
+    quiet: true
+- name: "preflight | Check Phoenix"
+  ansible.builtin.include_tasks: phoenix.yml
+  when: _agent_host_joined

@@ -13,49 +13,54 @@
     creates: "{{ _agent_host_account.home }}/.arize/harness/.git"
   become: true
   become_user: "{{ agent_host_user }}"
+- name: "tracing | Look before registering"
+  ansible.builtin.include_tasks: tracing-state.yml
+- name: "tracing | List the agents that aren't set up as wanted"
+  ansible.builtin.set_fact:
+    _agent_host_untraced: >-
+      {{ ['claude', 'codex'] if _version != agent_host_tracing_version
+         else ['claude', 'codex'] | difference(_wired | map(attribute='name') | map('replace', '-code', '')) }}
+  vars:
+    _version: "v{{ _agent_host_harness.results[0].stdout | default('') | split | last | default('') }}"
+    _status: "{{ _agent_host_harness.results[1].stdout | default('{}', true) | from_json }}"
+    _wired: >-
+      {{ _status.harnesses | default([]) | selectattr('registered', 'equalto', true)
+         | selectattr('endpoint', 'equalto', agent_host_phoenix_endpoint) | list }}
+- name: "tracing | Say what a dry run leaves out"
+  ansible.builtin.debug:
+    msg: "A real run would register {{ _agent_host_untraced | join(' and ') }} with {{ agent_host_phoenix_endpoint }}."
+  changed_when: true
+  when: ansible_check_mode and _agent_host_untraced | length > 0
 - name: "tracing | Register Claude Code and Codex"
-  ansible.builtin.shell:
-    cmd: |
-      set -e
-      [ "$(cat "$MARKER" 2>/dev/null)" = "$WANTED" ] && exit 0
-      .arize/harness/install.sh {{ item }} --branch {{ agent_host_tracing_version }} --non-interactive
-      printf '%s\n' "$WANTED" > "$MARKER"
-      echo registered-{{ item }}
-    chdir: "{{ _agent_host_account.home }}"
+  ansible.builtin.command: >-
+    {{ _agent_host_account.home }}/.arize/harness/install.sh {{ item }}
+    --branch {{ agent_host_tracing_version }} --non-interactive
   environment:
     ARIZE_BACKEND: phoenix
     PHOENIX_ENDPOINT: "{{ agent_host_phoenix_endpoint }}"
-    # What each agent is registered with now, written only after its installer succeeds
-    MARKER: ".arize/registered-{{ item }}"
-    WANTED: "{{ agent_host_tracing_version }} {{ agent_host_phoenix_endpoint }}"
   become: true
   become_user: "{{ agent_host_user }}"
-  register: _agent_host_registered
-  changed_when: "'registered-' ~ item in _agent_host_registered.stdout"
-  loop: [claude, codex]
-# The installer keeps an existing logging block, so turning content off has to be done here
-- name: "tracing | Look for the tracing config"
-  ansible.builtin.stat:
-    path: "{{ _agent_host_account.home }}/.arize/harness/config.json"
-  register: _agent_host_tracing_file
-- name: "tracing | Read the tracing config"
-  ansible.builtin.slurp:
-    src: "{{ _agent_host_account.home }}/.arize/harness/config.json"
-  register: _agent_host_tracing_config
-  no_log: true
-  when: _agent_host_tracing_file.stat.exists or not ansible_check_mode
-- name: "tracing | Set what the traces may contain"
-  ansible.builtin.copy:
-    content: "{{ _config | combine({'logging': _logging}, recursive=True) | to_nice_json(indent=2) }}\n"
-    dest: "{{ _agent_host_account.home }}/.arize/harness/config.json"
-    owner: "{{ agent_host_user }}"
-    group: "{{ agent_host_user }}"
-    mode: "0600"
-  no_log: true
-  when:
-    - _agent_host_tracing_config is not skipped
-    - _config.logging | default({}) | combine(_logging) != _config.logging | default({})
-  vars:
-    _config: "{{ _agent_host_tracing_config.content | b64decode | from_json }}"
-    _content: "{{ agent_host_tracing_content | bool }}"
-    _logging: "{{ {'prompts': _content, 'tool_details': _content, 'tool_content': _content} }}"
+  changed_when: true
+  loop: "{{ _agent_host_untraced }}"
+# The installer leaves prompts and tool output out, and keeps every choice an earlier install or an agent made.
+# So these two are set here, from what the harness reports once both agents are registered.
+- name: "tracing | Look again"
+  ansible.builtin.include_tasks: tracing-state.yml
+- name: "tracing | Switch tracing on for each agent"
+  ansible.builtin.command: >-
+    {{ _agent_host_account.home }}/.arize/harness/venv/bin/arize-harness enable-tracing {{ item }}
+  become: true
+  become_user: "{{ agent_host_user }}"
+  changed_when: true
+  loop: "{{ _status.harnesses | default([]) | rejectattr('tracing.enabled') | map(attribute='name') }}"
+  vars: &status
+    _status: "{{ _agent_host_harness.results[1].stdout | default('{}', true) | from_json }}"
+- name: "tracing | Put prompts and tool output in the traces"
+  ansible.builtin.command: >-
+    {{ _agent_host_account.home }}/.arize/harness/venv/bin/python -m core.config set logging.{{ item }} true
+  become: true
+  become_user: "{{ agent_host_user }}"
+  changed_when: true
+  loop: [prompts, tool_details, tool_content]
+  when: not (_status.logging | default({}, true))[item] | default(false)
+  vars: *status

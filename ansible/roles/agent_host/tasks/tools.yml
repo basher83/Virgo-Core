@@ -32,6 +32,17 @@
   become_user: "{{ agent_host_user }}"
   register: _agent_host_mise
   changed_when: "'installed' in _agent_host_mise.stderr and 'all tools are installed' not in _agent_host_mise.stderr"
+- name: "tools | Set the agent user's Git identity"
+  community.general.git_config:
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+    scope: global
+  become: true
+  become_user: "{{ agent_host_user }}"
+  # A failure or --diff would print the name and address
+  no_log: true
+  loop: "{{ {'user.name': agent_host_git_name, 'user.email': agent_host_git_email} | dict2items }}"
+  when: item.value | length > 0
 - name: "tools | Install the build-slot command"
   ansible.builtin.template:
     src: build-slot.j2

@@ -1,0 +1,23 @@
+# tasks/phoenix.yml - Stop when this VM can't deliver traces
+# An empty export takes the same route as a real one, and Phoenix stores nothing for it
+- name: "phoenix | Send an empty export"
+  ansible.builtin.uri:
+    url: "{{ agent_host_phoenix_endpoint }}/v1/traces"
+    method: POST
+    headers:
+      Content-Type: application/x-protobuf
+  register: _agent_host_phoenix
+  # A VM that has just joined needs a moment before tailnet names resolve
+  until: _agent_host_phoenix.status == 200
+  retries: 5
+  delay: 3
+  failed_when: false
+  changed_when: false
+  check_mode: false
+- name: "phoenix | Require that it arrived"
+  ansible.builtin.assert:
+    that: _agent_host_phoenix.status == 200
+    fail_msg: >-
+      This VM can't send traces to {{ agent_host_phoenix_endpoint }}: {{ _agent_host_phoenix.msg }}.
+      Check that Phoenix is up and that the tailnet policy lets the VM's tag open it, then run the playbook again.
+    quiet: true
