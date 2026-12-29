@@ -72,7 +72,8 @@
 
   tasks:
     - name: Wait for container to be ready
-      ansible.builtin.raw: pct exec {{ omni_vmid }} -- echo ready
+      # pct exits 255 when the container is down. Ansible reads 255 as a lost SSH connection and won't retry
+      ansible.builtin.raw: pct exec {{ omni_vmid }} -- echo ready || exit 1
       register: container_ready
       changed_when: false
       retries: 10
@@ -93,7 +94,7 @@
       tags: [tailscale]
 
     - name: Connect to Tailscale
-      ansible.builtin.raw: pct exec {{ omni_vmid }} -- tailscale up --auth-key={{ tailscale_auth_key }}
+      ansible.builtin.raw: pct exec {{ omni_vmid }} -- tailscale up --auth-key={{ tailscale_auth_key | quote }}
       changed_when: true
       no_log: true
       tags: [tailscale]
