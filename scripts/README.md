@@ -7,11 +7,11 @@ Standalone helper scripts for this repository. No `mise` task or CI job calls th
 ### validator.py
 
 Scores Ansible roles for idempotency, security, module selection, error handling, structure and linting. The linting
-score needs `ansible-lint` on the `PATH`.
+score needs `ansible-lint` on the `PATH`, and a role's path has to be absolute.
 
 ```bash
 # Score one role
-./scripts/validator.py --role ansible/roles/proxmox_access
+./scripts/validator.py --role "$PWD/ansible/roles/proxmox_access"
 
 # Score every role, as JSON
 ./scripts/validator.py --all-roles --output json
@@ -20,7 +20,7 @@ score needs `ansible-lint` on the `PATH`.
 ./scripts/validator.py --help
 ```
 
-It exits with 1 when a role scores below a threshold. The weights and thresholds are at the top of
+It exits with 1 when a role misses any threshold. The weights and thresholds are at the top of
 [validator.py](validator.py).
 
 ## Running Scripts
