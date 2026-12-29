@@ -32,3 +32,7 @@ access-and-secrets.md now describes LAN addresses and SSH arguments held in `ans
 ## 2026-12-29 — update | Drop the removed agent reference folder and research script
 
 architecture.md no longer lists the vendored agent reference folder, or a research helper under `scripts/`. Both were deleted for issue #128. No pinned source changed.
+
+## 2026-12-29 — update | One documentation tree
+
+`documentation/` moved into `docs/`, and dated records moved to `docs/history/` (issue #129). task-routing.md links the index at its new path, and architecture.md lists one tree. Metadata and pinned links keep the old path, because they name the file at the pinned revision.

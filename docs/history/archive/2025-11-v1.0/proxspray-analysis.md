@@ -14,11 +14,11 @@
 
 The correct approach is documented in:
 
-- [Ansible Philosophy](./ansible-philosophy.md) - Core design principles (Roles = Components, not Tasks)
+- [Ansible Philosophy](../../../design/ansible-philosophy.md) - Core design principles (Roles = Components, not Tasks)
 
-- [Ansible Role Design](./ansible-role-design.md) - Proper role structure with `proxmox_access` + `system_user` separation
+- [Ansible Role Design](../../../design/ansible-role-design.md) - Proper role structure with `proxmox_access` + `system_user` separation
 
-- [Ansible Playbook Design](./ansible-playbook-design.md) - How to orchestrate roles for workflows
+- [Ansible Playbook Design](../../../design/ansible-playbook-design.md) - How to orchestrate roles for workflows
 
 - [Ansible Migration Plan](./ansible-migration-plan.md) - Step-by-step migration guide
 

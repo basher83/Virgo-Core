@@ -18,7 +18,7 @@
 #
 # Related:
 #   - ansible/roles/proxmox_network/README.md
-#   - docs/ansible-migration-plan.md (Phase 3)
+#   - docs/history/archive/2025-11-v1.0/ansible-migration-plan.md (Phase 3)
 - name: Configure Proxmox Network Infrastructure
   hosts: "{{ target_cluster | default('all') }}"
   gather_facts: true

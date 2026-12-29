@@ -363,4 +363,5 @@ Your Matrix cluster is production-ready with:
 - Configure additional storage pools
 - Set up monitoring
 
-**Troubleshooting**: See [Troubleshooting Basics](troubleshooting-basics.md)
+**Troubleshooting**: See the troubleshooting sections of [Prerequisites](prerequisites.md#troubleshooting) and
+[Installation](installation.md#troubleshooting)

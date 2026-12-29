@@ -21,7 +21,7 @@ This document defines patterns and best practices for creating Ansible playbooks
 
 - [Ansible Role Design](./ansible-role-design.md) - Role structure and implementation
 
-- [Ansible Migration Plan](./ansible-migration-plan.md) - Migration implementation
+- [Ansible Migration Plan](../history/archive/2025-11-v1.0/ansible-migration-plan.md) - Migration implementation
 
 ---
 

@@ -26,7 +26,7 @@ Ansible manages configuration, demonstrating enterprise-level automation practic
 
 The project completed a comprehensive 6-phase Ansible migration from monolithic playbooks to a modern role-based
 architecture. All 6 production roles passed validation with perfect idempotency, zero ansible-lint violations, and
-comprehensive documentation. See [ansible-migration-completion.md](docs/archive/2025-11-v1.0/ansible-migration-completion.md) for details.
+comprehensive documentation. See [ansible-migration-completion.md](docs/history/archive/2025-11-v1.0/ansible-migration-completion.md) for details.
 
 ## Architecture
 
@@ -133,12 +133,15 @@ Virgo-Core/
 │       ├── proxmox_repository/ # APT repository management
 │       ├── proxmox_cluster/    # Cluster formation
 │       └── proxmox_ceph/       # CEPH storage deployment
-├── docs/                       # Documentation
-│   ├── infrastructure.md       # Hardware and network specs
-│   ├── goals.md                # Project roadmap
-│   ├── ansible-migration-plan.md
-│   ├── ansible-migration-completion.md
-│   └── netbox-powerdns.md      # DNS integration architecture
+├── docs/                       # Documentation, indexed in docs/README.md
+│   ├── ARCHITECTURE.md         # Hardware and network specs
+│   ├── core/                   # Goals, NetBox + PowerDNS plan, references
+│   ├── decisions/              # Architecture decision records
+│   ├── design/                 # Ansible design guidance
+│   ├── diagrams/               # Cluster and switch topology
+│   ├── getting-started/        # Setup and first deployment
+│   ├── roles/                  # Role usage guides
+│   └── history/                # Dated plans, audits and reviews
 ├── scripts/                    # Utility scripts
 ├── .mise.toml                  # Mise task definitions
 └── pyproject.toml              # Python dependencies
@@ -219,11 +222,12 @@ Each role includes comprehensive documentation, example playbooks, and safety fe
 
 Detailed documentation covers all aspects of the project:
 
-- **[infrastructure.md](documentation/core/infrastructure.md)**: Hardware specifications, network architecture, CEPH configuration
-- **[goals.md](documentation/core/goals.md)**: Project objectives and roadmap
-- **[ansible-migration-plan.md](docs/archive/2025-11-v1.0/ansible-migration-plan.md)**: Role development strategy
-- **[ansible-migration-completion.md](docs/archive/2025-11-v1.0/ansible-migration-completion.md)**: Migration results and metrics
-- **[netbox-powerdns.md](documentation/core/netbox-powerdns.md)**: DNS and IPAM integration architecture
+- **[docs/README.md](docs/README.md)**: Documentation index
+- **[ARCHITECTURE.md](docs/ARCHITECTURE.md)**: Hardware specifications, network architecture, CEPH configuration
+- **[goals.md](docs/core/goals.md)**: Project objectives and roadmap
+- **[ansible-migration-plan.md](docs/history/archive/2025-11-v1.0/ansible-migration-plan.md)**: Role development strategy
+- **[ansible-migration-completion.md](docs/history/archive/2025-11-v1.0/ansible-migration-completion.md)**: Migration results and metrics
+- **[netbox-powerdns.md](docs/core/netbox-powerdns.md)**: DNS and IPAM integration architecture
 
 ## Development Workflow
 

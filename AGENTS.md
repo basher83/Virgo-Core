@@ -15,7 +15,8 @@ Virgo-Core is IaC/config management for the Matrix Proxmox cluster:
 - Python compatibility: `pyproject.toml` and per-script inline metadata.
 - Ansible dependencies: `ansible/requirements.yml`.
 - Ansible inventory/config: `ansible/inventory/` and `ansible/ansible.cfg`.
-- Project docs index: `documentation/README.md`.
+- Project docs index: `docs/README.md`. Dated plans, audits and reviews are in `docs/history/` and are not kept
+  current.
 
 ## Non-negotiable conventions
 
@@ -83,8 +84,8 @@ When updating docs:
 
 ## Useful docs
 
-- `documentation/README.md` — start here / documentation index.
-- `documentation/core/infrastructure.md` — infrastructure reference.
-- `documentation/core/goals.md` — goals and roadmap.
-- `documentation/core/netbox-powerdns.md` — NetBox/PowerDNS architecture.
-- `docs/archive/2025-11-v1.0/ansible-migration-plan.md` — historical Ansible migration plan.
+- `docs/README.md` — start here / documentation index.
+- `docs/ARCHITECTURE.md` — infrastructure reference.
+- `docs/core/goals.md` — goals and roadmap.
+- `docs/core/netbox-powerdns.md` — planned NetBox/PowerDNS architecture.
+- `docs/history/archive/2025-11-v1.0/ansible-migration-plan.md` — historical Ansible migration plan.

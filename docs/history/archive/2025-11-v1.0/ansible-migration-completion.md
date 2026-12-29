@@ -401,4 +401,4 @@ The migration discovered and fixed 14 bugs, including 3 critical idempotency iss
 
 - [Migration Plan](ansible-migration-plan.md)
 - [Testing Results](testing-validation-results.md)
-- [ansible-best-practices Skill](.claude/skills/ansible-best-practices/)
+- ansible-best-practices Skill (`.claude/skills/ansible-best-practices/`, since removed)
