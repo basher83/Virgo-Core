@@ -66,15 +66,13 @@
   hosts: foxtrot
   gather_facts: false
   vars:
-    # Connection via pct exec on Proxmox host
-    ansible_connection: community.proxmox.proxmox_pct_remote
-    proxmox_vmid: 200
+    omni_vmid: 200
     # Tailscale auth key - retrieve from Infisical in production
     tailscale_auth_key: "{{ lookup('env', 'TAILSCALE_AUTH_KEY') }}"
 
   tasks:
     - name: Wait for container to be ready
-      ansible.builtin.raw: echo ready
+      ansible.builtin.raw: pct exec {{ omni_vmid }} -- echo ready
       register: container_ready
       changed_when: false
       retries: 10
@@ -83,19 +81,25 @@
       tags: [tailscale]
 
     - name: Install curl
-      ansible.builtin.raw: apt-get update && apt-get install -y curl
+      ansible.builtin.raw: pct exec {{ omni_vmid }} -- bash -c 'apt-get update && apt-get install -y curl'
       changed_when: true
       tags: [tailscale]
 
-    - name: Install Tailscale and connect
-      ansible.builtin.raw: |
-        curl -fsSL https://tailscale.com/install.sh | sh
-        tailscale up --auth-key={{ tailscale_auth_key }}
+    - name: Install Tailscale
+      ansible.builtin.raw: >-
+        pct exec {{ omni_vmid }} --
+        bash -o pipefail -c 'curl -fsSL https://tailscale.com/install.sh | sh'
       changed_when: true
+      tags: [tailscale]
+
+    - name: Connect to Tailscale
+      ansible.builtin.raw: pct exec {{ omni_vmid }} -- tailscale up --auth-key={{ tailscale_auth_key }}
+      changed_when: true
+      no_log: true
       tags: [tailscale]
 
     - name: Get Tailscale status
-      ansible.builtin.raw: tailscale status --json | head -20
+      ansible.builtin.raw: pct exec {{ omni_vmid }} -- tailscale status --json | head -20
       register: tailscale_status
       changed_when: false
       tags: [tailscale]
@@ -121,7 +125,7 @@
 
   tasks:
     # -------------------------------------------------------------------------
-    # Install Docker via raw commands (proxmox_pct_remote doesn't support apt)
+    # Install Docker via raw pct exec (modules would run on foxtrot itself)
     # -------------------------------------------------------------------------
     - name: Install Docker prerequisites
       ansible.builtin.raw: |
