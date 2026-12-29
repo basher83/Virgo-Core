@@ -133,7 +133,7 @@ description = "Install the Rex server on Proxmox nodes"
 dir = "ansible"
 run = """
 uv run ansible-playbook playbooks/install-rex.yml \
-  --limit ${HOSTS:-proxmox_clusters} \
+  --limit "${HOSTS:-proxmox_clusters}" \
   ${CHECK:+--check --diff}
 """
 

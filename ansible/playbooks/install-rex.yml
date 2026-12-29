@@ -34,6 +34,7 @@
         owner: root
         group: root
         mode: "0644"
+      register: rex_pin
     - name: Add the Rex repository
       ansible.builtin.copy:
         content: |
@@ -53,5 +54,5 @@
         name: rex
         state: present
         update_cache: true
-      # A dry run hasn't written the pin, so it would report Debian's rex instead
-      when: not (ansible_check_mode and rex_repository is changed)
+      # A dry run writes neither file, so apt could report Debian's rex instead
+      when: not (ansible_check_mode and (rex_pin is changed or rex_repository is changed))
