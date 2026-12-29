@@ -1,7 +1,7 @@
 ---
 title: "Architecture and ownership"
 created: "2026-09-11"
-updated: "2026-09-11"
+updated: "2026-12-29"
 type: "concept"
 tags: ["virgo-core"]
 sources: ["README.md", "CLAUDE.md", "terraform/netbox-vm/main.tf", "ansible/roles/proxmox_cluster/tasks/main.yml"]
@@ -33,8 +33,8 @@ The VM configuration pins the external module to `v1.0.0`; the implementation is
 | `terraform/` | VM/template root configurations and examples |
 | `documentation/` | Design guidance and navigation |
 | `docs/` | Additional documentation, plans and historical material |
-| `scripts/` | Validator and research helpers |
-| `.claude/`, `ai_docs/` | Agent-support material, not deployment state |
+| `scripts/` | Validator |
+| `.claude/` | Agent-support material, not deployment state |
 
 ## Boundary of this wiki
 

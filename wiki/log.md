@@ -28,3 +28,7 @@ PR #113 deleted `terraform/` because its Triangulum-Prime module source no longe
 ## 2026-12-29 — update | Ansible stops relying on controller SSH config
 
 access-and-secrets.md now describes LAN addresses and SSH arguments held in `ansible/inventory/`, in place of `~/.ssh/config.d/` (issue #155). The change edits `ansible/ansible.cfg`, so `wiki/validate.py` reports one more source drift until the wiki is re-pinned.
+
+## 2026-12-29 — update | Drop the removed agent reference folder and research script
+
+architecture.md no longer lists the vendored agent reference folder, or a research helper under `scripts/`. Both were deleted for issue #128. No pinned source changed.
