@@ -118,7 +118,8 @@ Follow browser authentication flow.
 
 **Set Infisical project**:
 
-Edit `.infisical.yaml` with your project ID. It needs Infisical CLI 0.44.8 or later (`infisical --version`):
+Edit `.infisical.yaml` with your project ID. An older Infisical CLI may not read this file:
+[Infisical's docs](https://infisical.com/docs/cli/project-config) name the version that each key needs.
 
 ```yaml
 version: 1
