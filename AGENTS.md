@@ -66,13 +66,14 @@ gh api -X PUT repos/basher83/Virgo-Core/pulls/<pr>/artifacts/<name> --jq .number
   public IPs, device names and people's emails. A failed task prints its result even without `-v`.
 - A secret, a public IP, a person's name or email, or a list of tailnet devices keeps the file off the pull request.
   Private-range addresses are fine. Never edit the file to get it through.
-- Open the description with the proof, above `## Why` and the rest. `## Verification` comes first. Give the verdict
-  there and a link to `https://github.com/basher83/Virgo-Core/pull/<pr>/artifacts/<number>`, or why a check that ran
-  has no artifact.
-- A claim about the change that no check proves goes next, under `## Not proven`. Name the gap and stop. It blocks the
-  merge until it is proven or the operator clears it.
+- Give facts first and reasoning last. The description opens with `## Verification`. Give the verdict there and a link
+  to `https://github.com/basher83/Virgo-Core/pull/<pr>/artifacts/<number>`, or why a check that ran has no
+  artifact.
+- A claim about the change that no check proves goes next, under `## Not proven`, with the reason if its check could not
+  run. Name the gap and stop. It blocks the merge until it is proven or the operator clears it. A run that still has to
+  follow the merge goes under `## Scope` instead.
 - Then say where the checks ran under `## Environment`. `## Verification` names a place only where one check's results
-  differ by place.
+  differ by place. `## What changed` and `## Why` follow.
 - For before and after runs, HTML reports and later pushes, see lab-mode's `references/pr-artifacts.md`. GitHub
   documents [the endpoint](https://docs.github.com/rest/pulls/artifacts).
 - A CI result needs no artifact, because the Checks tab shows it. For a one-line probe or a linter run by hand, one
