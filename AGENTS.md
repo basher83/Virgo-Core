@@ -70,8 +70,8 @@ gh api -X PUT repos/basher83/Virgo-Core/pulls/<pr>/artifacts/<name> --jq .number
   to `https://github.com/basher83/Virgo-Core/pull/<pr>/artifacts/<number>`, or why a check that ran has no
   artifact.
 - A claim about the change that no check proves goes next, under `## Not proven`, with the reason if its check could not
-  run. Name the gap and stop. It blocks the merge until it is proven or the operator clears it. A run that still has to
-  follow the merge goes under `## Scope` instead.
+  run. Name the gap and stop. It blocks the merge until it is proven or the operator clears it. What a run after the
+  merge has yet to show is a gap too. The run itself goes under `## Scope`.
 - Then say where the checks ran under `## Environment`. `## Verification` names a place only where one check's results
   differ by place. `## What changed` and `## Why` follow.
 - For before and after runs, HTML reports and later pushes, see lab-mode's `references/pr-artifacts.md`. GitHub
