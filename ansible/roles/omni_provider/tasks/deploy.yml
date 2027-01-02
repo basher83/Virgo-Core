@@ -10,9 +10,10 @@
     dest: "{{ omni_provider_app_dir }}/compose.yml"
     force: true
     mode: "0644"
-# Compose recreates only the containers whose settings or secrets changed
+# Compose recreates only the containers whose settings or secrets changed. The full path is needed because pct's
+# PATH has no /usr/local/bin
 - name: "deploy | Start the stack"
-  ansible.builtin.command: omni-provider-compose up -d --remove-orphans
+  ansible.builtin.command: /usr/local/bin/omni-provider-compose up -d --remove-orphans
   register: _omni_provider_up
   changed_when: _omni_provider_up.stderr is search('Created|Recreated|Started')
 # The provider signs in to Omni first and exits when that fails, so one that stays up got in
