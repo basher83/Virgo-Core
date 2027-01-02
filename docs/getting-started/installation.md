@@ -118,13 +118,15 @@ Follow browser authentication flow.
 
 **Set Infisical project**:
 
-Edit `.infisical.json` with your project ID:
+Edit `.infisical.yaml` with your project ID. An older Infisical CLI may not read this file:
+[Infisical's docs](https://infisical.com/docs/cli/project-config) name the version that each key needs.
 
-```json
-{
-  "workspaceId": "your-workspace-id",
-  "defaultEnvironment": "prod"
-}
+```yaml
+version: 1
+general: {}
+secrets-management:
+  project-id: your-project-id
+  environment: prod
 ```
 
 **Verify**:
