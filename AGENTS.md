@@ -79,7 +79,7 @@ gh api -X PUT repos/basher83/Virgo-Core/pulls/<pr>/artifacts/<name> --jq .number
 - For before and after runs, HTML reports and later pushes, see lab-mode's `references/pr-artifacts.md`. GitHub
   documents [the endpoint](https://docs.github.com/rest/pulls/artifacts).
 - A CI result needs no artifact, because the Checks tab shows it. For a one-line probe or a linter run by hand, one
-  sentence in the description is enough.
+  sentence under `## Verification` replaces the artifact. It still gets its line under `## Environment`.
 
 ## Documentation hygiene
 
