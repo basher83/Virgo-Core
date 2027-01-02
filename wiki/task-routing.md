@@ -1,7 +1,7 @@
 ---
 title: "Start from a task"
 created: "2026-09-11"
-updated: "2026-12-14"
+updated: "2026-12-29"
 type: "concept"
 tags: ["virgo-core"]
 sources: ["CLAUDE.md", "documentation/README.md", "ansible/playbooks/create-ansible-user.yml", ".mise.toml"]
@@ -15,7 +15,7 @@ source_revision: "166734f0c4ad5169d7140b5177e315118edfa578"
 
 | Task | Start here | Boundary to establish |
 |---|---|---|
-| Understand the repository | [CLAUDE.md](../CLAUDE.md), [documentation index](../documentation/README.md) | Source guidance versus live state |
+| Understand the repository | [CLAUDE.md](../CLAUDE.md), [documentation index](../docs/README.md) | Source guidance versus live state |
 | Create an automation account | [create-ansible-user.yml](../ansible/playbooks/create-ansible-user.yml), `system_user` | Target, chosen key, sudo scope, recovery login |
 | Install Docker | [install-docker.yml](../ansible/playbooks/install-docker.yml) | `komodo` targeting and completion-marker behavior |
 | Change Proxmox networking | [configure-network.yml](../ansible/playbooks/configure-network.yml), `proxmox_network` | Interface/bridge identity and out-of-band recovery |

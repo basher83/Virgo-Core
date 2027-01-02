@@ -18,7 +18,7 @@ uses component-based design with reusable roles that work across multiple cluste
 - Complete documentation for all roles
 
 **Migration Status**: This codebase completed migration from monolithic playbooks to role-based architecture on
-2025-11-17. See [docs/ansible-migration-completion.md](../docs/archive/2025-11-v1.0/ansible-migration-completion.md) for details.
+2025-11-17. See [ansible-migration-completion.md](../docs/history/archive/2025-11-v1.0/ansible-migration-completion.md) for details.
 
 ## Directory Structure
 
@@ -74,6 +74,7 @@ Playbooks orchestrate roles to accomplish specific tasks:
 | `create-admin-user.yml` | Create administrative user with SSH and sudo |
 | `configure-network.yml` | Configure network bridges and VLANs |
 | `install-docker.yml` | Install Docker on Proxmox nodes |
+| `install-rex.yml` | Install the Rex server on Proxmox nodes |
 | `create-agent-vm.yml` | Create and configure a coding agent build VM on a Quantum node |
 | `proxmox-build-template.yml` | Build VM template from cloud image |
 | `test-roles.yml` | Comprehensive role testing with tag-based selection |
@@ -282,7 +283,7 @@ Key principles:
 - Native modules beat shell commands
 - All operations are idempotent
 
-See [docs/ansible-philosophy.md](../documentation/design/ansible-philosophy.md) for complete design philosophy.
+See [ansible-philosophy.md](../docs/design/ansible-philosophy.md) for complete design philosophy.
 
 ## Troubleshooting
 
@@ -351,10 +352,10 @@ infisical secrets list
 
 **Documentation**:
 
-- [Ansible Migration Completion](../docs/archive/2025-11-v1.0/ansible-migration-completion.md) - Migration summary and results
-- [Ansible Philosophy](../documentation/design/ansible-philosophy.md) - Design principles and patterns
-- [Testing Validation Results](../docs/archive/2025-11-v1.0/testing-validation-results.md) - Comprehensive test documentation
-- [Infrastructure Specifications](../documentation/core/infrastructure.md) - Hardware and network details
+- [Ansible Migration Completion](../docs/history/archive/2025-11-v1.0/ansible-migration-completion.md) - Migration summary and results
+- [Ansible Philosophy](../docs/design/ansible-philosophy.md) - Design principles and patterns
+- [Testing Validation Results](../docs/history/archive/2025-11-v1.0/testing-validation-results.md) - Comprehensive test documentation
+- [Infrastructure Architecture](../docs/ARCHITECTURE.md) - Hardware and network details
 
 **External References**:
 

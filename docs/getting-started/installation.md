@@ -9,7 +9,7 @@ Set up your development environment to deploy and manage Virgo-Core infrastructu
 
 **Time Required**: 15-20 minutes
 
-**Prerequisites**: Complete [Prerequisites](documentation/getting-started/prerequisites) checklist
+**Prerequisites**: Complete [Prerequisites](prerequisites.md) checklist
 
 ## Overview
 
@@ -118,13 +118,15 @@ Follow browser authentication flow.
 
 **Set Infisical project**:
 
-Edit `.infisical.json` with your project ID:
+Edit `.infisical.yaml` with your project ID. An older Infisical CLI may not read this file:
+[Infisical's docs](https://infisical.com/docs/cli/project-config) name the version that each key needs.
 
-```json
-{
-  "workspaceId": "your-workspace-id",
-  "defaultEnvironment": "prod"
-}
+```yaml
+version: 1
+general: {}
+secrets-management:
+  project-id: your-project-id
+  environment: prod
 ```
 
 **Verify**:
@@ -169,7 +171,7 @@ mise list
 # Expected: Show installed tools and versions
 ```
 
-**Next Step:** [First Deployment](documentation/getting-started/first-deployment)
+**Next Step:** [First Deployment](first-deployment.md)
 
 ## Troubleshooting
 

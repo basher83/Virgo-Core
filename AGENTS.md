@@ -15,7 +15,8 @@ Virgo-Core is IaC/config management for the Matrix Proxmox cluster:
 - Python compatibility: `pyproject.toml` and per-script inline metadata.
 - Ansible dependencies: `ansible/requirements.yml`.
 - Ansible inventory/config: `ansible/inventory/` and `ansible/ansible.cfg`.
-- Project docs index: `documentation/README.md`.
+- Project docs index: `docs/README.md`. Dated plans, audits and reviews are in `docs/history/` and are not kept
+  current.
 
 ## Non-negotiable conventions
 
@@ -41,6 +42,9 @@ Operational patterns:
   `ansible/` may need a host entry in `~/.ssh/config`. Without one, a bare name such as `mable` resolves to Tailscale, so
   `ssh mable` doesn't test the route Ansible takes.
 - Keys come from the controller's SSH agent, which is 1Password on the operator's Macs.
+- On macOS, `uv run` has to go through mise too: use `mise run`, `mise exec -- uv run ansible-playbook ...`, or a
+  shell where mise is active. `.mise.toml` sets `OBJC_DISABLE_INITIALIZE_FORK_SAFETY`, and macOS can kill Infisical
+  lookups without it.
 - Set `no_log` on every task that handles a secret. Without it, `--diff` can print the file that a task writes.
 
 ## Checks on a pull request
@@ -83,8 +87,8 @@ When updating docs:
 
 ## Useful docs
 
-- `documentation/README.md` — start here / documentation index.
-- `documentation/core/infrastructure.md` — infrastructure reference.
-- `documentation/core/goals.md` — goals and roadmap.
-- `documentation/core/netbox-powerdns.md` — NetBox/PowerDNS architecture.
-- `docs/archive/2025-11-v1.0/ansible-migration-plan.md` — historical Ansible migration plan.
+- `docs/README.md` — start here / documentation index.
+- `docs/ARCHITECTURE.md` — infrastructure reference.
+- `docs/core/goals.md` — project goals and v1.0.0 results.
+- `docs/core/netbox-powerdns.md` — NetBox/PowerDNS background; planned, not deployed.
+- `docs/history/archive/2025-11-v1.0/ansible-migration-plan.md` — historical Ansible migration plan.

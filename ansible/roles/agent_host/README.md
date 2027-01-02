@@ -35,7 +35,7 @@ says so before it creates anything.
 - Create a Tailscale auth key that is one-off, pre-approved and tagged, and export it as `TAILSCALE_AUTH_KEY`. The
   tag has to exist in the tailnet policy. A tag limits what the VM can reach only if the policy's grants do.
 - Give your own login a grant and an SSH rule for that tag, or Tailscale SSH refuses you. The
-  [Claude Desktop guide](../../../documentation/getting-started/agent-vm-claude-desktop.md#1-allow-the-login-in-tailscale)
+  [Claude Desktop guide](../../../docs/getting-started/agent-vm-claude-desktop.md#1-allow-the-login-in-tailscale)
   has an example.
 - Optional: put a fine-grained GitHub token, limited to the build repositories, in Infisical and set
   `agent_host_github_token_secret` to its name.
@@ -65,4 +65,4 @@ rex hosts add agent-mable ssh://agent@agent-mable
 ```
 
 To work on the VM from Claude Desktop on a Mac, follow
-[Claude Desktop on the Agent VM](../../../documentation/getting-started/agent-vm-claude-desktop.md).
+[Claude Desktop on the Agent VM](../../../docs/getting-started/agent-vm-claude-desktop.md).

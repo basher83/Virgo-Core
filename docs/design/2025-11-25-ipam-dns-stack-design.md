@@ -274,9 +274,9 @@ Manual steps after Ansible deployment:
 
 ## Related Documentation
 
-- [PowerDNS Ansible Research](../research/powerdns-ansible-roles.md)
-- [NetBox PowerDNS Integration Research](../research/netbox-powerdns-integration.md)
-- [PowerDNS Setup Guide](../research/powerdns-setup-guide.md)
+- [PowerDNS Ansible Research](../history/research/powerdns-ansible-roles.md)
+- [NetBox PowerDNS Integration Research](../history/research/netbox-powerdns-integration.md)
+- [PowerDNS Setup Guide](../history/research/powerdns-setup-guide.md)
 
 ## References
 

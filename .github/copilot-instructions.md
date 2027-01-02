@@ -62,7 +62,7 @@ ansible/
       ├── proxmox_cluster/    # Cluster + corosync
       ├── proxmox_ceph/       # CEPH storage (12 OSDs)
       └── proxmox_tuning/     # Performance tuning
-docs/                         # ARCHITECTURE.md, goals.md, etc.
+docs/                         # Index in README.md; dated records in history/
 ```
 
 **Key configs**: `.mise.toml` (tasks), `ansible/.ansible-lint` (rules), `.gitignore` (excludes *.tfvars, .venv/, secrets)

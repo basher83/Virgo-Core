@@ -606,9 +606,9 @@ Location: `ansible/.ansible-lint`
 ### C. Related Documentation
 
 - [ansible-migration-plan.md](ansible-migration-plan.md) - Complete migration plan and timeline
-- [ansible-role-design.md](ansible-role-design.md) - Role architecture and patterns
-- [ansible-playbook-design.md](ansible-playbook-design.md) - Playbook orchestration patterns
-- [ansible-philosophy.md](ansible-philosophy.md) - Design principles and philosophy
+- [ansible-role-design.md](../../../design/ansible-role-design.md) - Role architecture and patterns
+- [ansible-playbook-design.md](../../../design/ansible-playbook-design.md) - Playbook orchestration patterns
+- [ansible-philosophy.md](../../../design/ansible-philosophy.md) - Design principles and philosophy
 
 ---
 
