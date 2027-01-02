@@ -15,7 +15,7 @@ written. The role installs `omni-provider-compose`, which fetches them and runs 
 in Infisical, load it on the host with:
 
 ```bash
-omni-provider-compose up -d
+/usr/local/bin/omni-provider-compose up -d
 ```
 
 - **On the host:** one Infisical machine identity, in `/etc/infisical/omni-provider.env`, readable only by root.
