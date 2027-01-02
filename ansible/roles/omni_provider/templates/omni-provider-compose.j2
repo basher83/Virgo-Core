@@ -1,0 +1,19 @@
+#!/bin/sh
+# {{ ansible_managed }}
+# Run docker compose on the Omni provider's stack with its secrets from Infisical, such as: omni-provider-compose up -d
+set -eu
+cd {{ omni_provider_app_dir | quote }}
+
+export INFISICAL_DOMAIN={{ omni_provider_infisical_domain | quote }} INFISICAL_DISABLE_UPDATE_CHECK=true
+export PROVIDER_ID={{ omni_provider_id | quote }}
+
+set -a
+. /etc/infisical/omni-provider.env
+set +a
+INFISICAL_TOKEN="$(infisical login --method=universal-auth --plain --silent)"
+export INFISICAL_TOKEN
+unset INFISICAL_UNIVERSAL_AUTH_CLIENT_ID INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET
+
+# Without --expand=false, a $ in a password could be read as a variable
+exec infisical run --silent --expand=false --projectId={{ omni_provider_infisical_project_id | quote }} \
+  --env={{ omni_provider_infisical_env | quote }} --path={{ omni_provider_infisical_path | quote }} -- docker compose "$@"

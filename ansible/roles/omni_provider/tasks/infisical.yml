@@ -1,0 +1,35 @@
+# tasks/infisical.yml - The Infisical CLI, the identity it logs in with, and the command that uses both
+- name: "infisical | Download the signing key"
+  ansible.builtin.get_url:
+    url: https://artifacts-cli.infisical.com/infisical.gpg
+    dest: /etc/apt/keyrings/infisical.asc
+    checksum: "sha256:{{ omni_provider_infisical_key_sha256 }}"
+    mode: "0644"
+- name: "infisical | Add the repository"
+  ansible.builtin.copy:
+    content: |
+      deb [signed-by=/etc/apt/keyrings/infisical.asc] https://artifacts-cli.infisical.com/deb stable main
+    dest: /etc/apt/sources.list.d/infisical.list
+    mode: "0644"
+- name: "infisical | Install the CLI"
+  ansible.builtin.apt:
+    name: infisical
+    update_cache: true
+- name: "infisical | Create the identity's directory"
+  ansible.builtin.file:
+    path: /etc/infisical
+    state: directory
+    mode: "0700"
+- name: "infisical | Save the identity"
+  ansible.builtin.copy:
+    content: |
+      INFISICAL_UNIVERSAL_AUTH_CLIENT_ID={{ omni_provider_infisical_client_id | quote }}
+      INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET={{ omni_provider_infisical_client_secret | quote }}
+    dest: /etc/infisical/omni-provider.env
+    mode: "0600"
+  no_log: true
+- name: "infisical | Install omni-provider-compose"
+  ansible.builtin.template:
+    src: omni-provider-compose.j2
+    dest: /usr/local/bin/omni-provider-compose
+    mode: "0755"

@@ -1,0 +1,5 @@
+# Group variables for LXC containers
+# Ansible connects to the Proxmox host and runs pct there, as root in the container. So ansible_host is the Proxmox
+# host's address, and the container needs no SSH server or keys.
+ansible_connection: community.proxmox.proxmox_pct_remote
+ansible_become: false

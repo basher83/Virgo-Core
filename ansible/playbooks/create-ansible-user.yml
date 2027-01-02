@@ -2,7 +2,7 @@
 # Usage:
 #   # Bootstrap new host (connect as root to create ansible user):
 #   uv run ansible-playbook -i inventory/hosts.yml playbooks/create-ansible-user.yml \
-#     -e ansible_user=root -l omni-provider
+#     -e ansible_user=root -l foxtrot
 #
 #   # Run against matrix_cluster (default):
 #   uv run ansible-playbook -i inventory/hosts.yml playbooks/create-ansible-user.yml

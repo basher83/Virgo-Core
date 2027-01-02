@@ -1,0 +1,34 @@
+# tasks/deploy.yml - Start the stack and check that Omni accepts the provider
+- name: "deploy | Create the application directory"
+  ansible.builtin.file:
+    path: "{{ omni_provider_app_dir }}"
+    state: directory
+    mode: "0755"
+- name: "deploy | Get the compose file from Omni-Scale"
+  ansible.builtin.get_url:
+    url: "{{ omni_provider_compose_url }}"
+    dest: "{{ omni_provider_app_dir }}/compose.yml"
+    force: true
+    mode: "0644"
+# Compose recreates only the containers whose settings or secrets changed
+- name: "deploy | Start the stack"
+  ansible.builtin.command: omni-provider-compose up -d --remove-orphans
+  register: _omni_provider_up
+  changed_when: _omni_provider_up.stderr is search('Created|Recreated|Started')
+# The provider signs in to Omni first and exits when that fails, so one that stays up got in
+- name: "deploy | Check that the provider connects to Omni"
+  ansible.builtin.shell: |
+    set -u
+    id=$(docker ps -aq --filter label=com.docker.compose.project.working_dir={{ omni_provider_app_dir | quote }} \
+      --filter label=com.docker.compose.service=proxmox-provider)
+    state() { docker inspect -f {% raw %}'{{.State.Status}} {{.State.StartedAt}}'{% endraw %} "$id"; }
+    before=$(state)
+    sleep {{ omni_provider_settle_seconds }}
+    case "$before" in running*) [ "$before" = "$(state)" ] && exit 0 ;; esac
+    docker logs --tail 5 "$id" 2>&1
+    exit 1
+  register: _omni_provider_connected
+  changed_when: false
+  retries: 3
+  delay: 5
+  until: _omni_provider_connected is success

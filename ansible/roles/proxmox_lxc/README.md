@@ -6,7 +6,7 @@ Manage Proxmox LXC containers with state-based lifecycle, Infisical secret integ
 
 - Create and remove LXC containers via Proxmox API
 - Automatic template download from Proxmox repositories
-- State management: `present` to create, `absent` to remove
+- State management: `present` to create, `absent` to remove. A container that already exists keeps its settings
 - Optional Infisical integration for API token retrieval
 - SSH public key injection for container access
 - Configurable auto-start behavior

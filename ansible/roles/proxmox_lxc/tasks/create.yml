@@ -24,6 +24,8 @@
     description: "{{ proxmox_lxc_description | default(omit) }}"
     features: "{{ proxmox_lxc_features | default(omit) }}"
     state: present
+    # An update resends net0 without its MAC address, and Proxmox then replaces a running container's network card
+    update: false
     timeout: "{{ proxmox_lxc_timeout }}"
   delegate_to: localhost
   vars:

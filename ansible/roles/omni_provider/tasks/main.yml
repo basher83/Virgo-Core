@@ -1,0 +1,13 @@
+# tasks/main.yml - Main task orchestration for omni_provider role
+- name: "omni_provider | Require the Infisical identity"
+  ansible.builtin.assert:
+    that:
+      - omni_provider_infisical_client_id | length > 0
+      - omni_provider_infisical_client_secret | length > 0
+    fail_msg: "Set omni_provider_infisical_client_id and omni_provider_infisical_client_secret."
+    quiet: true
+  no_log: true
+- name: "omni_provider | Set up Infisical"
+  ansible.builtin.include_tasks: infisical.yml
+- name: "omni_provider | Deploy the stack"
+  ansible.builtin.include_tasks: deploy.yml

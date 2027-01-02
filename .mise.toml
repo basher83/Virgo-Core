@@ -169,6 +169,14 @@ uv run ansible-playbook playbooks/create-agent-vm.yml \
   ${CHECK:+--check --diff}
 """
 
+[tasks."ansible:deploy-omni-provider"]
+description = "Build or update the Omni Provider container on Foxtrot"
+dir = "ansible"
+run = """
+uv run ansible-galaxy role install --force -r requirements.yml -p ~/.ansible/roles
+uv run ansible-playbook playbooks/deploy-omni-provider.yml
+"""
+
 [tasks."ansible:system-upgrade"]
 description = "Rolling system upgrade (CEPH-aware, one node at a time)"
 dir = "ansible"
