@@ -1,357 +1,77 @@
 ---
-# deploy-omni-provider.yml - Rebuild the Omni Provider LXC container, up to a provider connected to Omni
+# deploy-omni-provider.yml - Build the Omni Provider LXC container, up to a provider connected to Omni
 #
-# A container that already exists is updated in place, which restarts its provider.
+# A container that already exists is updated in place. Its provider restarts only if something it uses changed.
 #
 # Usage (from ansible/):
-#   uv run ansible-playbook playbooks/deploy-omni-provider.yml
+#   mise run ansible:deploy-omni-provider
 #
 # Environment:
-#   INFISICAL_UNIVERSAL_AUTH_CLIENT_ID/SECRET  required. The identity reads two Infisical projects, both in prod:
+#   INFISICAL_UNIVERSAL_AUTH_CLIENT_ID/SECRET  the controller's Infisical identity. It reads these from Homelab's
+#   /matrix in prod, and a variable of the same name wins over the first two:
+#     OMNI_PROVIDER_INFISICAL_CLIENT_ID, OMNI_PROVIDER_INFISICAL_CLIENT_SECRET   the identity that the container uses
+#     PROXMOX_API_TOKEN                                                          creates the container
 #
-#     omni-scale, /provider: OMNI_SERVICE_ACCOUNT_KEY   the infra provider key. A new one comes from
-#                                                       `omnictl infraprovider renewkey matrix-cluster`
-#                            TS_AUTHKEY                 the secret of a Tailscale OAuth client with the scope auth_keys
-#                                                       and the tag tag:controller. It doesn't expire, and the playbook
-#                                                       makes a one-off auth key with it. An auth key works too, but it
-#                                                       lasts 90 days at most and can't be checked before it is used
-#                            FOXTROT_PROXMOX_USERNAME, FOXTROT_PROXMOX_PASSWORD
-#     Homelab, /matrix:      PROXMOX_API_TOKEN
-#
-#   A variable with the name of an omni-scale secret wins over the stored one. omnictl also uses the name
-#   OMNI_SERVICE_ACCOUNT_KEY, for its own key
-#
-# A second container, next to the live one, needs its own identity and an Omni key made for that provider ID:
-#   -e omni_vmid=... -e omni_hostname=... -e omni_ip=... -e omni_provider_id=...
-# With an OAuth client in TS_AUTHKEY, -e omni_tailscale_ephemeral=true makes its tailnet device leave by itself
+# The provider's own secrets never pass through Ansible. See roles/omni_provider/README.md.
 
-- name: Deploy Omni Provider LXC
+- name: Create the Omni Provider LXC container
   hosts: foxtrot
   gather_facts: false
   vars:
-    # Container settings
-    omni_vmid: 200
-    omni_hostname: "omni-provider"
-    omni_ip: "192.168.3.10"
-    omni_provider_id: matrix-cluster
-    omni_tailscale_ephemeral: false
-    omni_secrets: [OMNI_SERVICE_ACCOUNT_KEY, TS_AUTHKEY, FOXTROT_PROXMOX_USERNAME, FOXTROT_PROXMOX_PASSWORD]
-    # Omni-Scale owns the compose file. Move this commit to deploy a newer one
-    omni_scale_commit: 9a31b6c4f0903733b1d0214f9510bf7ab1288bbd
-    omni_compose_url: >-
-      https://raw.githubusercontent.com/basher83/Omni-Scale/{{ omni_scale_commit }}/proxmox-provider/compose.yml
-
-  # A missing or wrong input stops the run here, before the container is created. The role reads PROXMOX_API_TOKEN,
-  # also before it creates anything
+    omni_provider_host: "{{ hostvars['omni-provider'] }}"
   pre_tasks:
-    - name: Get the provider's secrets
-      tags: [deploy, compose]
-      block:
-        - name: Read the provider's secrets from the environment or Infisical
-          ansible.builtin.include_tasks:
-            file: "{{ playbook_dir }}/../tasks/infisical-secret-lookup.yml"
-            apply:
-              tags: [deploy, compose]
-          vars:
-            infisical_project_id: d1f225f7-2aad-4d44-a9f5-30d50fb1d62b  # omni-scale
-            infisical_path: /provider
-            secret_name: "{{ item }}"
-            secret_var_name: "_{{ item | lower }}"
-            fallback_env_var: "{{ item }}"
-          loop: "{{ omni_secrets }}"
-      rescue:
-        - name: Say which secret is missing
-          ansible.builtin.fail:
-            msg: >-
-              Got no {% for name in omni_secrets if not lookup('vars', '_' ~ name | lower, default='') %}{{ name if loop.first }}{% endfor %}
-              from the environment or from /provider in Infisical's omni-scale project. Is it there, and can the identity in
-              INFISICAL_UNIVERSAL_AUTH_CLIENT_ID view that project? Nothing was changed.
-    # The key is base64 of {"name": ..., "pgp_key": ...}. Omni refuses a key made for another provider ID
-    - name: See whether the Omni key is whole and made for this provider ID
-      ansible.builtin.set_fact:
-        _omni_key_ok: >-
-          {{ _omni_service_account_key is match('([A-Za-z0-9+/]{4})+([A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$')
-          and _omni_service_account_key | b64decode is match('{"name":\s*"infra-provider:' ~ omni_provider_id ~ '",.*}$') }}
-      no_log: true
-      tags: [deploy, compose]
-    - name: Require an Omni key made for this provider ID
-      ansible.builtin.assert:
-        that: _omni_key_ok
-        fail_msg: >-
-          OMNI_SERVICE_ACCOUNT_KEY is not the infra provider key of {{ omni_provider_id }}.
-          The top of this playbook says how to make one. Nothing was changed.
-        quiet: true
-      tags: [deploy, compose]
-    - name: Try the provider's Proxmox login
-      ansible.builtin.uri:
-        url: https://192.168.3.5:8006/api2/json/access/ticket
-        method: POST
-        body_format: form-urlencoded
-        body:
-          username: "{{ _foxtrot_proxmox_username ~ ('' if '@' in _foxtrot_proxmox_username else '@pam') }}"
-          password: "{{ _foxtrot_proxmox_password }}"
-        ca_path: /etc/pve/pve-root-ca.pem
-        status_code: [200, 401]
-      register: _proxmox_login
-      check_mode: false
-      changed_when: false
-      no_log: true
-      tags: [deploy, compose]
-    - name: Require a login that Proxmox accepts
-      ansible.builtin.assert:
-        that: _proxmox_login.status == 200
-        fail_msg: >-
-          Proxmox refused FOXTROT_PROXMOX_USERNAME and FOXTROT_PROXMOX_PASSWORD. Nothing was changed.
-        quiet: true
-      tags: [deploy, compose]
-    - name: Get the compose file from Omni-Scale
-      ansible.builtin.uri:
-        url: "{{ omni_compose_url }}"
-        return_content: true
-      register: omni_compose
-      check_mode: false
-      tags: [deploy, compose]
-    # Last, so that no key is made for a run that stops above. Tailscale reads the client's ID from its secret
-    - name: See whether TS_AUTHKEY is an OAuth client
-      ansible.builtin.set_fact:
-        _ts_is_client: "{{ _ts_authkey is match('tskey-client-') }}"
-      no_log: true
-      tags: [compose]
-    - name: Make a one-off Tailscale key
-      when: _ts_is_client and not ansible_check_mode
-      tags: [compose]
-      block:
-        - name: Sign in to Tailscale's API with the OAuth client
-          ansible.builtin.uri:
-            url: https://api.tailscale.com/api/v2/oauth/token
-            method: POST
-            body_format: form-urlencoded
-            body:
-              client_id: "{{ _ts_authkey.split('-')[2] }}"
-              client_secret: "{{ _ts_authkey.split('?')[0] }}"
-          register: _ts_token
-          no_log: true
-          delegate_to: localhost
-          vars:
-            ansible_become: false  # group_vars turns it on, and that wins over the keyword
-        - name: Make the key
-          ansible.builtin.uri:
-            url: https://api.tailscale.com/api/v2/tailnet/-/keys
-            method: POST
-            headers:
-              Authorization: "Bearer {{ _ts_token.json.access_token }}"
-            body_format: json
-            body:
-              description: "{{ omni_hostname }}"
-              expirySeconds: 3600
-              capabilities:
-                devices:
-                  create:
-                    reusable: false
-                    ephemeral: "{{ omni_tailscale_ephemeral | bool }}"
-                    preauthorized: true
-                    tags: ["tag:controller"]
-          register: _ts_key
-          no_log: true
-          delegate_to: localhost
-          vars:
-            ansible_become: false  # group_vars turns it on, and that wins over the keyword
-        - name: Use the one-off key
-          ansible.builtin.set_fact:
-            _ts_authkey: "{{ _ts_key.json.key }}"
-          no_log: true
-      rescue:
-        - name: Say that Tailscale made no key
-          ansible.builtin.fail:
-            msg: >-
-              Got no one-off key from Tailscale. The error above says why. If Tailscale refused, check that the OAuth client
-              in TS_AUTHKEY still exists, with the scope auth_keys and the tag tag:controller. Nothing was changed on foxtrot.
-
-  tasks:
-    - name: Deploy omni-provider container
-      ansible.builtin.include_role:
-        name: proxmox_lxc
+    # First, so that a missing one stops the run before the container is created
+    - name: Get the container's Infisical identity
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/../tasks/infisical-secret-lookup.yml"
       vars:
-        # API Connection
-        proxmox_lxc_api_host: "192.168.3.5"
-        proxmox_lxc_node: "foxtrot"
-        proxmox_lxc_api_user: "terraform@pam"
-        proxmox_lxc_token_id: "automation"
+        secret_name: "{{ item }}"
+        secret_var_name: "_{{ item | lower }}"
+        fallback_env_var: "{{ item }}"
+      loop:
+        - OMNI_PROVIDER_INFISICAL_CLIENT_ID
+        - OMNI_PROVIDER_INFISICAL_CLIENT_SECRET
+  roles:
+    - role: proxmox_lxc
+      vars:
+        proxmox_lxc_api_user: terraform@pam
+        proxmox_lxc_token_id: automation
         proxmox_lxc_use_infisical: true
-
-        # Container Identity
-        proxmox_lxc_vmid: "{{ omni_vmid }}"
-        proxmox_lxc_hostname: "{{ omni_hostname }}"
-        proxmox_lxc_state: present
-
-        # Template - Ubuntu 24.04
-        proxmox_lxc_template: "ubuntu-24.04-standard_24.04-2_amd64.tar.zst"
-
-        # Hardware (per request: 1 core, 1GB RAM, 4GB disk)
+        proxmox_lxc_vmid: "{{ omni_provider_host.proxmox_vmid }}"
+        proxmox_lxc_hostname: omni-provider
+        proxmox_lxc_description: "Omni Provider - Sidero Omni machine provider"
+        proxmox_lxc_template: ubuntu-24.04-standard_24.04-2_amd64.tar.zst
         proxmox_lxc_cores: 1
         proxmox_lxc_memory: 1024
         proxmox_lxc_swap: 512
         proxmox_lxc_disk_size: 4
-
-        # Network
         proxmox_lxc_netif:
-          net0: "name=eth0,bridge=vmbr0,ip={{ omni_ip }}/24,gw=192.168.3.1"
-
-        # Container Settings - Enable nesting for Docker and TUN for the Tailscale sidecar
-        proxmox_lxc_unprivileged: true
-        proxmox_lxc_start: true
+          net0: "name=eth0,bridge=vmbr0,ip={{ omni_provider_host.lxc_ip }}/24,gw=192.168.3.1"
         proxmox_lxc_onboot: true
-        proxmox_lxc_enable_tun: true
         proxmox_lxc_features:
-          - nesting=1
-        proxmox_lxc_description: "Omni Provider - Sidero Omni machine provider"
-      tags: [deploy]
+          - nesting=1 # Docker
+        proxmox_lxc_enable_tun: true # the stack's Tailscale sidecar
 
-- name: Install Docker and deploy Omni Provider stack
-  hosts: foxtrot
+- name: Run the Omni Provider in it
+  hosts: omni-provider
   gather_facts: false
-  vars:
-    omni_vmid: 200
-    omni_app_dir: /opt/omni-provider
-    omni_provider_id: matrix-cluster
-
-  tasks:
-    - name: Wait for container to be ready
-      # pct exits 255 when the container is down. Ansible reads 255 as a lost SSH connection and won't retry
-      ansible.builtin.raw: pct exec {{ omni_vmid }} -- echo ready || exit 1
-      register: container_ready
-      changed_when: false
-      retries: 10
-      delay: 3
-      until: container_ready is success
-      tags: [docker, compose]
-
-    # -------------------------------------------------------------------------
-    # Install Docker via raw pct exec (modules would run on foxtrot itself)
-    # -------------------------------------------------------------------------
-    - name: Install Docker prerequisites
-      ansible.builtin.raw: |
-        pct exec {{ omni_vmid }} -- bash -c '
-          apt-get update
-          apt-get install -y ca-certificates curl gnupg
-        '
-      changed_when: true
-      tags: [docker]
-
-    - name: Add Docker GPG key and repository
-      ansible.builtin.raw: |
-        pct exec {{ omni_vmid }} -- bash -c '
-          install -m 0755 -d /etc/apt/keyrings
-          curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-          chmod a+r /etc/apt/keyrings/docker.asc
-          echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) stable" > /etc/apt/sources.list.d/docker.list
-        '
-      changed_when: true
-      tags: [docker]
-
-    - name: Install Docker packages
-      ansible.builtin.raw: |
-        pct exec {{ omni_vmid }} -- bash -c '
-          apt-get update
-          apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-        '
-      changed_when: true
-      tags: [docker]
-
-    - name: Verify Docker installation
-      ansible.builtin.raw: pct exec {{ omni_vmid }} -- docker --version
-      register: docker_version
-      changed_when: false
-      tags: [docker]
-
-    - name: Display Docker version
-      ansible.builtin.debug:
-        msg: "{{ docker_version.stdout_lines }}"
-      tags: [docker]
-
-    # -------------------------------------------------------------------------
-    # Deploy Omni Provider compose stack
-    # -------------------------------------------------------------------------
-    - name: Create application directory in container
-      ansible.builtin.raw: pct exec {{ omni_vmid }} -- mkdir -p {{ omni_app_dir }}
-      changed_when: true
-      tags: [compose]
-
-    # Sent over stdin, so writing them puts no secret on foxtrot's disk or a command line
-    - name: Write the stack's files into the container
-      ansible.builtin.command:
-        argv: [pct, exec, "{{ omni_vmid }}", --, sh, -c, "umask 077 && cat > {{ omni_app_dir }}/{{ item.name }}"]
-        stdin: "{{ item.content }}"
-        stdin_add_newline: false
-      loop:
-        - name: compose.yml
-          content: "{{ omni_compose.content }}"
-        - name: config.yaml
-          content: |
-            proxmox:
-              url: "https://192.168.3.5:8006/api2/json"
-              username: {{ _foxtrot_proxmox_username.split('@')[0] | to_json }}
-              password: {{ _foxtrot_proxmox_password | to_json }}
-              realm: {{ (_foxtrot_proxmox_username ~ '@pam').split('@')[1] | to_json }}
-              insecureSkipVerify: true
-        - name: .env
-          content: |
-            TS_AUTHKEY={{ _ts_authkey }}
-            OMNI_SERVICE_ACCOUNT_KEY={{ _omni_service_account_key }}
-            PROVIDER_ID={{ omni_provider_id }}
-      loop_control:
-        label: "{{ item.name }}"
-      changed_when: true
-      no_log: true
-      tags: [compose]
-
-    # Recreated even when only a file changed, so the check below watches a fresh start
-    - name: Start Omni Provider stack
-      ansible.builtin.raw: |
-        pct exec {{ omni_vmid }} -- bash -c 'cd {{ omni_app_dir }} && docker compose up -d --force-recreate' || {
-          echo "If worker-tailscale is what failed and TS_AUTHKEY is an auth key, the key is probably used or expired."
-          echo "Set TS_AUTHKEY in the environment to a new one-off, pre-approved one with tag:controller. Then run this again."
-          exit 1
-        }
-      changed_when: true
-      tags: [compose]
-
-    # The provider signs in to Omni first and exits when that fails, so one that starts and stays up got in
-    - name: Check that the provider connects to Omni
-      ansible.builtin.command:
-        argv: [pct, exec, "{{ omni_vmid }}", --, bash, -s]
-        stdin: |
-          cd {{ omni_app_dir }} || exit 1
-          state() { docker inspect -f {% raw %}'{{.State.Status}} {{.State.StartedAt}}'{% endraw %} "$(docker compose ps -aq proxmox-provider)"; }
-          before=$(state)
-          sleep 45
-          [[ $before == running* && $before == "$(state)" ]] && exit 0
-          docker compose logs --no-log-prefix --tail 5 proxmox-provider
-          exit 1
-      register: omni_connected
-      changed_when: false
-      retries: 3
+  pre_tasks:
+    - name: Wait for the container
+      ansible.builtin.wait_for_connection:
+        timeout: 120
+    - name: Gather facts
+      ansible.builtin.setup:
+    # A new container has no package lists, and its network can come up after its shell
+    - name: Update the package lists
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+      register: _apt_lists
+      retries: 5
       delay: 5
-      until: omni_connected is success
-      tags: [compose]
-
-    - name: Check container status
-      ansible.builtin.raw: pct exec {{ omni_vmid }} -- docker ps --format "table {{"{{"}}.Names{{"}}"}}\t{{"{{"}}.Status{{"}}"}}\t{{"{{"}}.Ports{{"}}"}}"
-      register: docker_ps
-      changed_when: false
-      tags: [compose]
-
-    - name: Display stack status
-      ansible.builtin.debug:
-        msg: "{{ docker_ps.stdout_lines }}"
-      tags: [compose]
-
-    - name: Display deployment complete
-      ansible.builtin.debug:
-        msg:
-          - "=== Omni Provider Connected ==="
-          - "Location:   {{ omni_app_dir }}"
-          - "Container:  VMID {{ omni_vmid }}"
-          - "Provider:   {{ omni_provider_id }}"
-          - "======================================"
-      tags: [compose]
+      until: _apt_lists is success
+  roles:
+    - role: geerlingguy.docker
+    - role: omni_provider
+      vars:
+        omni_provider_infisical_client_id: "{{ hostvars['foxtrot']._omni_provider_infisical_client_id }}"
+        omni_provider_infisical_client_secret: "{{ hostvars['foxtrot']._omni_provider_infisical_client_secret }}"

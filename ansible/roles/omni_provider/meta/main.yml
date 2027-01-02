@@ -1,0 +1,15 @@
+# meta/main.yml - Role metadata for omni_provider
+galaxy_info:
+  role_name: omni_provider
+  author: basher83
+  description: Run Omni's Proxmox infrastructure provider with secrets from Infisical.
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - noble
+  galaxy_tags:
+    - omni
+    - proxmox
+dependencies: []

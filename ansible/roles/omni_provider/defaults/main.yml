@@ -1,0 +1,26 @@
+# defaults/main.yml - Default variables for omni_provider role
+# Purpose: Run Omni's Proxmox provider from Omni-Scale's compose file, with its secrets from Infisical
+
+# ID of the provider in Omni. Its Omni key works only for this ID
+omni_provider_id: matrix-cluster
+# Holds compose.yml and the Tailscale login (tailscale-state/)
+omni_provider_app_dir: /opt/omni-provider
+
+# Omni-Scale owns the compose file. Move this commit to deploy a newer one
+omni_provider_compose_commit: 5aa370cf59019c97f53812d5a4a9d28fa7de56cb
+omni_provider_compose_url: >-
+  https://raw.githubusercontent.com/basher83/Omni-Scale/{{ omni_provider_compose_commit }}/proxmox-provider/compose.yml
+
+# Where the compose file's secrets are. The project is omni-scale
+omni_provider_infisical_domain: https://app.infisical.com
+omni_provider_infisical_project_id: d1f225f7-2aad-4d44-a9f5-30d50fb1d62b
+omni_provider_infisical_env: prod
+omni_provider_infisical_path: /provider
+# Machine identity that reads them. Required. It stays on the host, so give it Viewer on that project and nothing else
+omni_provider_infisical_client_id: ""
+omni_provider_infisical_client_secret: ""
+# Release signing key published at https://artifacts-cli.infisical.com/infisical.gpg
+omni_provider_infisical_key_sha256: 94d2a14dd994fc02919d3cd6aacafd5075a8195d891477df36b33f4b421f637d
+
+# The provider exits when Omni refuses it, so it has to stay up this long to count as connected
+omni_provider_settle_seconds: 45
