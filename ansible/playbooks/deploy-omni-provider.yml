@@ -1,7 +1,8 @@
 ---
 # deploy-omni-provider.yml - Build the Omni Provider LXC container, up to a provider connected to Omni
 #
-# A container that already exists is updated in place. Its provider restarts only if something it uses changed.
+# A container that already exists keeps its Proxmox settings, and what runs in it is updated. Its provider restarts
+# only if something it uses changed.
 #
 # Usage (from ansible/):
 #   mise run ansible:deploy-omni-provider
