@@ -69,12 +69,20 @@ gh api -X PUT repos/basher83/Virgo-Core/pulls/<pr>/artifacts/<name> --jq .number
   public IPs, device names and people's emails. A failed task prints its result even without `-v`.
 - A secret, a public IP, a person's name or email, or a list of tailnet devices keeps the file off the pull request.
   Private-range addresses are fine. Never edit the file to get it through.
-- In `## Verification`, give the verdict, where it ran and a link to
-  `https://github.com/basher83/Virgo-Core/pull/<pr>/artifacts/<number>`, or why there is no artifact.
+- Give facts first and reasoning last. The description opens with `## Verification`. Give the verdict there and a link
+  to `https://github.com/basher83/Virgo-Core/pull/<pr>/artifacts/<number>`, or why a check that ran has no
+  artifact.
+- A claim about the change that no check proves goes next, under `## Not proven`, with the reason if its check could not
+  run. Name the gap and stop. It blocks the merge until it is proven or the operator clears it. What a run after the
+  merge has yet to show is a gap too. The run itself goes under `## Scope`.
+- Then say where the checks ran and by whom under `## Environment`, one line per place and checker, such as
+  `Cloud session, by the author: ansible-lint`. The author is whoever wrote the change, or the agent whose subagents
+  wrote it. Others are `by a separate agent`, `by the operator` and `by CI`. Say who on every line. `## Verification`
+  names a place only where one check's results differ by place. `## What changed` and `## Why` follow.
 - For before and after runs, HTML reports and later pushes, see lab-mode's `references/pr-artifacts.md`. GitHub
   documents [the endpoint](https://docs.github.com/rest/pulls/artifacts).
 - A CI result needs no artifact, because the Checks tab shows it. For a one-line probe or a linter run by hand, one
-  sentence in the description is enough.
+  sentence under `## Verification` replaces the artifact. It still gets its line under `## Environment`.
 
 ## Documentation hygiene
 
