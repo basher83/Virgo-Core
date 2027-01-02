@@ -72,8 +72,10 @@ gh api -X PUT repos/basher83/Virgo-Core/pulls/<pr>/artifacts/<name> --jq .number
 - A claim about the change that no check proves goes next, under `## Not proven`, with the reason if its check could not
   run. Name the gap and stop. It blocks the merge until it is proven or the operator clears it. What a run after the
   merge has yet to show is a gap too. The run itself goes under `## Scope`.
-- Then say where the checks ran under `## Environment`. `## Verification` names a place only where one check's results
-  differ by place. `## What changed` and `## Why` follow.
+- Then say where the checks ran and by whom under `## Environment`, one line per place and checker, such as
+  `Cloud session, by the author: ansible-lint`. The author is whoever wrote the change, or the agent whose subagents
+  wrote it. Others are `by a separate agent`, `by the operator` and `by CI`. Say who on every line. `## Verification`
+  names a place only where one check's results differ by place. `## What changed` and `## Why` follow.
 - For before and after runs, HTML reports and later pushes, see lab-mode's `references/pr-artifacts.md`. GitHub
   documents [the endpoint](https://docs.github.com/rest/pulls/artifacts).
 - A CI result needs no artifact, because the Checks tab shows it. For a one-line probe or a linter run by hand, one
