@@ -1,8 +1,9 @@
 # Playbook: Create and configure a coding agent build VM on the Quantum cluster
 # Purpose: Clone an Ubuntu 24.04 VM on one node, then install the build tools,
-#          Claude Code, Codex, Docker, Tailscale, Rex and (optionally) tracing on it.
+#          Claude Code, Codex, Docker, Tailscale and Rex on it, and trace every agent session to Phoenix.
 #          Safe to repeat: an existing VM is kept and only drift is corrected.
 # Sizing:  see roles/agent_host/README.md
+# Checks:  tests/agent-vm-tracing/run.sh (stub pvesh and tailscale, no hosts contacted)
 #
 # Usage (from ansible/):
 #   uv run ansible-galaxy role install --force -r requirements.yml -p ~/.ansible/roles
@@ -13,7 +14,7 @@
 #
 # Environment:
 #   INFISICAL_UNIVERSAL_AUTH_CLIENT_ID/SECRET  required, for the SSH public key
-#   TAILSCALE_AUTH_KEY                         one-off, pre-approved, tagged; needed until the VM has joined
+#   TAILSCALE_AUTH_KEY                         one-off, pre-approved, tagged; required until the VM has joined
 - name: Create the agent VM
   hosts: "{{ target_host | default('mable') }}"
   become: true
@@ -53,6 +54,18 @@
       register: _agent_vm_guests
       changed_when: false
       check_mode: false
+    # The role checks this too, but by then a new VM would have been built
+    - name: Require what the VM needs to be traced
+      ansible.builtin.assert:
+        that:
+          - agent_host_phoenix_endpoint | default('from the role') | length > 0
+          - _exists or lookup('ansible.builtin.env', 'TAILSCALE_AUTH_KEY') | length > 0
+        fail_msg: >-
+          Every session on the VM is traced to Phoenix over the tailnet. A new VM needs TAILSCALE_AUTH_KEY, and
+          agent_host_phoenix_endpoint can't be empty. Nothing was changed.
+        quiet: true
+      vars:
+        _exists: "{{ proxmox_vm_id | int in _agent_vm_guests.stdout | from_json | map(attribute='vmid') }}"
     - name: Look for this node's template
       ansible.builtin.set_fact:
         _agent_vm_template: >-
